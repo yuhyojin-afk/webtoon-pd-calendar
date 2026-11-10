@@ -12,6 +12,7 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 .main{flex:1;display:flex;flex-direction:column;min-width:0}.content{flex:1;display:flex;min-height:0}.calendarWrap{flex:1;min-width:0;display:flex;flex-direction:column}.notes{width:245px;border-left:1px solid #dadce0;background:#fafafa;padding:14px;overflow:auto}.noteCard{background:#fff;border:1px solid #dadce0;border-radius:8px;margin-bottom:10px;padding:10px}.noteTitle{font-size:13px;font-weight:600;margin-bottom:7px}.noteCard textarea{width:100%;height:72px;resize:vertical;border:1px solid #dadce0;border-radius:5px;padding:7px;font:12px Arial,"Noto Sans KR",sans-serif}.done{accent-color:#1a73e8}.top{height:68px;border-bottom:1px solid #dadce0;display:flex;align-items:center;padding:0 20px;gap:12px}.top .title{font-size:21px;font-weight:600;min-width:210px}.nav{display:flex;gap:4px}.nav button{border:0;background:#fff;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:20px}.nav button:hover{background:#f1f3f4}.today{border:1px solid #dadce0;background:#fff;border-radius:5px;padding:8px 13px;cursor:pointer}.toggle{border:1px solid #dadce0;background:#fff;border-radius:18px;padding:8px 13px;cursor:pointer}.toggle.active{background:#e8f0fe;color:#1967d2;border-color:#aecbfa}.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:38px repeat(6,1fr);min-height:0}.dow{border-right:1px solid #dadce0;border-bottom:1px solid #dadce0;text-align:center;padding:10px;font-size:12px;color:#5f6368}.cell{border-right:1px solid #dadce0;border-bottom:1px solid #dadce0;padding:5px;overflow:auto;position:relative;cursor:pointer}
 .cell.hasNote::after{content:'';position:absolute;top:0;right:0;width:0;height:0;border-top:11px solid #f9ab00;border-left:11px solid transparent;pointer-events:none}
 .cell.noteOpen{box-shadow:inset 0 0 0 2px #1a73e8}
+.cyc{display:inline-block;margin-left:4px;padding:0 5px;border-radius:8px;background:#e3e6e8;color:#5f6368;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px}.cyc.last{background:#fde2c8;color:#a35200}
 .dropPick{display:none;position:fixed;z-index:70;background:#fff;border:1px solid #dadce0;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px;min-width:220px}.dropPick.show{display:block}
 .dropPick .t{font-size:12px;color:#5f6368;margin-bottom:8px;line-height:1.4}.dropPick .t b{color:#202124}
 .dropPick .b{display:flex;flex-direction:column;gap:6px}.dropPick button{border:1px solid #dadce0;background:#fff;border-radius:16px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;text-align:left}.dropPick button:hover{background:#f1f3f4}.dropPick button.p{background:#1a73e8;border-color:#1a73e8;color:#fff}.dropPick button.c{border:0;color:#5f6368;font-weight:400;text-align:center}
@@ -818,7 +819,13 @@ function render(){
       cell.appendChild(ev);
     } else if(showRelease && item.type==='연재'){
       let ev=document.createElement('div');ev.className='event';ev.style.background='#f1f3f4';ev.style.color='#5f6368';
-      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 연재</span>`;
+      // 정기휴재가 있는 작품은 이번 연재 묶음에서 몇 번째인지 작게 표시 (예: 3/5 → 휴재까지 2회 남음)
+      let cyc='';
+      if((item.w.breakWeeks??1)>0&&item.w.cycle>1){
+        const pos=((item.s.ep-item.w.episode)%item.w.cycle)+1, left=item.w.cycle-pos;
+        cyc=` <span class="cyc${left===0?' last':''}" title="${left?`정기휴재까지 ${left}회 남음`:'이번 회 다음은 정기휴재'}">${pos}/${item.w.cycle}</span>`;
+      }
+      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 연재</span>${cyc}`;
       cell.appendChild(ev);
     } else if(item.type==='임의'){
       const ckKey='ev_'+item.ev.id+'_'+item.date, ck=completed[ckKey]===true;
