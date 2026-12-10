@@ -85,10 +85,13 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
   <div class="field"><label>작가 첫 마감일 <span style="color:#999">(이 날짜가 시작 회차의 마감일)</span></label><input id="aStart" type="date" onchange="updateAuthorPreview()" oninput="updateAuthorPreview()"></div>
   <div class="field"><label>시작 회차</label><input id="aEpisode" type="number" min="1" value="1" oninput="updateAuthorPreview()"></div>
   <div class="field"><label>작가 최종고 마지막 회차 <span style="color:#999">(선택 · 이 회차까지만 표시 · 비우면 계속 이어짐)</span></label><input id="aEnd" type="number" min="1" placeholder="예: 75" oninput="updateAuthorPreview()"></div>
-  <div class="field"><label>마감 주기 <span style="color:#999">(1~20 숫자 입력 · 며칠마다 최종고 마감인지)</span></label>
-   <div style="display:flex;gap:8px;align-items:center">
-    <input id="aInterval" type="number" min="1" max="20" value="7" style="width:90px" oninput="updateAuthorPreview()"> <span>일마다 마감</span>
-   </div></div>
+  <div class="field"><label>마감 주기</label>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <select id="aMode" onchange="toggleAMode()" style="width:auto;flex:none"><option value="interval">며칠마다</option><option value="monthly">매달 정한 날짜</option></select>
+    <span id="aIntervalWrap" style="display:flex;gap:8px;align-items:center"><input id="aInterval" type="number" min="1" max="20" value="7" style="width:80px" oninput="updateAuthorPreview()"> <span>일마다 마감</span></span>
+    <span id="aDaysWrap" style="display:none;gap:8px;align-items:center;flex:1;min-width:0"><input id="aDays" value="10, 20, 말일" placeholder="예: 10, 20, 말일" style="flex:1;min-width:0" oninput="updateAuthorPreview()"></span>
+   </div>
+   <div id="aModeHint" style="font-size:12px;color:#999;margin-top:4px">1~20 숫자 · 며칠마다 최종고 마감인지</div></div>
   <div class="field"><label>중간 주기 변경 <span style="color:#999">(해당 회차부터 이후 계속 적용)</span></label>
    <div id="aChanges"></div>
    <button type="button" class="btn" style="padding:6px 12px;font-size:12px;margin-top:4px" onclick="addChangeRow()">＋ 주기 변경 추가</button>
@@ -208,7 +211,7 @@ const KEY='workCalendarV1';
 function clamp(v,min,max,def){v=parseInt(v,10);if(isNaN(v))v=def;return Math.min(max,Math.max(min,v));}
 function normAuthor(a){
  if(!a)return {enabled:false,start:'',episode:1,endEpisode:null,interval:7,changes:[],shifts:[]};
- return {enabled:!!a.enabled,start:a.start||'',episode:+a.episode||1,endEpisode:(+a.endEpisode>0?+a.endEpisode:null),interval:clamp(a.interval,1,20,7),changes:Array.isArray(a.changes)?a.changes:[],shifts:Array.isArray(a.shifts)?a.shifts:[]};
+ return {enabled:!!a.enabled,start:a.start||'',episode:+a.episode||1,endEpisode:(+a.endEpisode>0?+a.endEpisode:null),interval:clamp(a.interval,1,20,7),mode:a.mode==='monthly'?'monthly':'interval',days:Array.isArray(a.days)&&a.days.length?a.days:[10,20,31],changes:Array.isArray(a.changes)?a.changes:[],shifts:Array.isArray(a.shifts)?a.shifts:[]};
 }
 function normWork(w){
  const o={...w,breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author:normAuthor(w.author)};
@@ -239,6 +242,8 @@ function getFormData(){
   episode:+document.getElementById('aEpisode').value||1,
   endEpisode:(+document.getElementById('aEnd').value>0?+document.getElementById('aEnd').value:null),
   interval:clamp(document.getElementById('aInterval').value,1,20,7),
+  mode:document.getElementById('aMode').value==='monthly'?'monthly':'interval',
+  days:parseMonthDays(document.getElementById('aDays').value),
   changes:readChanges()
  };
  return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author};
@@ -268,7 +273,10 @@ function openModal(work=null){
  document.getElementById('aInterval').value=a.interval;
  document.getElementById('aEnd').value=a.endEpisode||'';
  document.getElementById('aChanges').innerHTML='';
- a.changes.forEach(c=>addChangeRow(c.ep,c.interval,true));
+ document.getElementById('aMode').value=a.mode==='monthly'?'monthly':'interval';
+ document.getElementById('aDays').value=fmtMonthDays(a.days&&a.days.length?a.days:[10,20,31]);
+ a.changes.forEach(c=>addChangeRow(c.ep,c.interval,true,c));
+ toggleAMode(true);
  toggleAuthorFields();
  updatePreview();
 }
@@ -284,7 +292,7 @@ function updatePreview(){
  const dl=new Date(rel); dl.setDate(dl.getDate()+off);
  box.innerHTML=`첫 연재일 <b>${fmtD(rel)}</b> → 첫 마감일 <b>${fmtD(dl)}</b>`;
 }
-function addChangeRow(ep,interval,silent){
+function addChangeRow(ep,interval,silent,c){
  const box=document.getElementById('aChanges');
  if(ep==null){
   const rows=readChanges();
@@ -292,10 +300,30 @@ function addChangeRow(ep,interval,silent){
   ep=rows.length?rows[rows.length-1].ep+5:base+5;
   interval=7;
  }
- const r=document.createElement('div');r.className='chRow';
- r.innerHTML=`<input type="number" min="1" class="chEp" value="${ep}" oninput="updateAuthorPreview()"> <span>화부터</span> <input type="number" min="1" max="20" class="chIv" value="${interval}" oninput="updateAuthorPreview()"> <span>일마다</span> <button type="button" class="mini" title="삭제" onclick="this.parentNode.remove();updateAuthorPreview()">✕</button>`;
+ const monthly=c&&c.mode==='monthly';
+ const r=document.createElement('div');r.className='chRow';r.style.flexWrap='wrap';
+ r.innerHTML=`<input type="number" min="1" class="chEp" value="${ep}" oninput="updateAuthorPreview()"> <span>화부터</span>
+  <select class="chMode" style="width:auto!important;padding:6px!important" onchange="this.parentNode.querySelector('.chIvW').style.display=this.value==='monthly'?'none':'';this.parentNode.querySelector('.chDays').style.display=this.value==='monthly'?'':'none';updateAuthorPreview()"><option value="interval">며칠마다</option><option value="monthly" ${monthly?'selected':''}>매달</option></select>
+  <span class="chIvW" style="display:${monthly?'none':''}"><input type="number" min="1" max="20" class="chIv" value="${interval||7}" oninput="updateAuthorPreview()"> <span>일마다</span></span>
+  <input class="chDays" value="${fmtMonthDays(c&&c.days&&c.days.length?c.days:[10,20,31])}" placeholder="10, 20, 말일" style="display:${monthly?'':'none'};width:120px!important" oninput="updateAuthorPreview()">
+  <button type="button" class="mini" title="삭제" onclick="this.parentNode.remove();updateAuthorPreview()">✕</button>`;
  box.appendChild(r);
  if(!silent)updateAuthorPreview();
+}
+// '10, 20, 말일' ↔ [10,20,31] (31=말일: 그 달 마지막 날)
+function parseMonthDays(t){
+ const out=new Set();
+ String(t||'').split(/[,\s·\/]+/).forEach(x=>{x=x.trim();if(!x)return;if(/^말/.test(x)){out.add(31);return;}const n=parseInt(x,10);if(n>=1&&n<=31)out.add(n);});
+ const a=[...out].sort((p,q)=>p-q); return a.length?a:[10,20,31];
+}
+function fmtMonthDays(a){return (a||[]).map(d=>d>=31?'말일':String(d)).join(', ');}
+function daysLabel(a){return '매달 '+(a||[]).map(d=>d>=31?'말일':d+'일').join('·');}
+function toggleAMode(silent){
+ const m=document.getElementById('aMode').value==='monthly';
+ document.getElementById('aIntervalWrap').style.display=m?'none':'flex';
+ document.getElementById('aDaysWrap').style.display=m?'flex':'none';
+ document.getElementById('aModeHint').textContent=m?'쉼표로 구분 · 말일=그 달 마지막 날 · 예: 10, 20, 말일 → 한 달에 3편':'1~20 숫자 · 며칠마다 최종고 마감인지';
+ if(!silent) updateAuthorPreview();
 }
 function readChanges(){
  const base=+document.getElementById('aEpisode').value||1;
@@ -303,9 +331,10 @@ function readChanges(){
  document.querySelectorAll('#aChanges .chRow').forEach(r=>{
   const ep=parseInt(r.querySelector('.chEp').value,10);
   if(isNaN(ep)||ep<=base)return;
-  m[ep]=clamp(r.querySelector('.chIv').value,1,20,7);
+  const mode=r.querySelector('.chMode')?.value==='monthly'?'monthly':'interval';
+  m[ep]=mode==='monthly'?{ep,mode,days:parseMonthDays(r.querySelector('.chDays').value),interval:clamp(r.querySelector('.chIv').value,1,20,7)}:{ep,interval:clamp(r.querySelector('.chIv').value,1,20,7)};
  });
- return Object.keys(m).map(Number).sort((x,y)=>x-y).map(ep=>({ep,interval:m[ep]}));
+ return Object.keys(m).map(Number).sort((x,y)=>x-y).map(ep=>m[ep]);
 }
 function toggleAuthorFields(){
  document.getElementById('authorFields').style.display=document.getElementById('aEnabled').checked?'':'none';
@@ -317,14 +346,16 @@ function updateAuthorPreview(){
  if(!st){box.textContent='시작일을 선택하면 첫 작가 마감일이 표시됩니다.';return;}
  const raw=document.getElementById('aInterval').value;
  const n=clamp(raw,1,20,7);
- const bad=raw!==''&&(+raw<1||+raw>20);
+ const bad=document.getElementById('aMode').value!=='monthly'&&raw!==''&&(+raw<1||+raw>20);
  const ep=+document.getElementById('aEpisode').value||1;
- const tmp={author:{start:st,episode:ep,interval:n,changes:readChanges(),shifts:[]}};
+ const mode=document.getElementById('aMode').value==='monthly'?'monthly':'interval', days=parseMonthDays(document.getElementById('aDays').value);
+ const tmp={author:{start:st,episode:ep,interval:n,mode,days,changes:readChanges(),shifts:[]}};
  const fmtE=i=>{const x=authorSchedule(tmp,i);return `${x.ep}화 ${fmtD(x.deadline)}`;};
- let html=`<b>${n}일마다</b> 최종고 마감 → ${[0,1,2].map(fmtE).join(' · ')} …`;
+ const lab=r=>r.mode==='monthly'?daysLabel(r.days):`${r.interval}일마다`;
+ let html=`<b>${lab(tmp.author)}</b> 최종고 마감 → ${[0,1,2,...(mode==='monthly'?[3,4,5]:[])].map(fmtE).join(' · ')} …`;
  tmp.author.changes.forEach(c=>{
   const i=c.ep-ep;
-  html+=`<br>↳ <b>${c.ep}화부터 ${c.interval}일마다</b> → ${[i-1,i,i+1].filter(k=>k>=0).map(fmtE).join(' · ')} …`;
+  html+=`<br>↳ <b>${c.ep}화부터 ${lab(c)}</b> → ${[i-1,i,i+1].filter(k=>k>=0).map(fmtE).join(' · ')} …`;
  });
  const ignored=document.querySelectorAll('#aChanges .chRow').length>tmp.author.changes.length;
  if(ignored) html+='<br><span style="color:#c5221f">시작 회차 이하이거나 비어 있는 변경 회차는 저장되지 않습니다.</span>';
@@ -530,14 +561,36 @@ function intervalFor(a, ep){
  return n;
 }
 // 'N화부터 M일마다' = (N-1)화 마감에서 M일 뒤가 N화 마감
+// 해당 회차에 적용되는 규칙: '며칠마다'(interval) 또는 '매달 정한 날짜'(monthly)
+function ruleFor(a, ep){
+ let r={mode:a.mode==='monthly'?'monthly':'interval',interval:clamp(a.interval,1,20,7),days:a.days};
+ (a.changes||[]).forEach(c=>{if(c.ep<=ep)r={mode:c.mode==='monthly'?'monthly':'interval',interval:clamp(c.interval,1,20,7),days:c.days};});
+ return r;
+}
+// prev(날짜) 다음에 오는 '매달 정한 날짜' (31=말일, 달 길이에 맞춤)
+function nextMonthlySlot(prev,days){
+ const ds=(days&&days.length?days:[10,20,31]).slice().sort((x,y)=>x-y);
+ for(let m=0;m<36;m++){
+  const y=prev.getFullYear(), mo=prev.getMonth()+m, last=new Date(y,mo+1,0).getDate();
+  for(const d of ds){const c=new Date(y,mo,Math.min(d,last)); if(c>prev) return c;}
+ }
+ const c=new Date(prev); c.setDate(c.getDate()+10); return c;
+}
+const _asCache=new WeakMap();
 function authorSchedule(w, i){
  const a=w.author;
  const ep=a.episode+i;
- const d=dateOnly(a.start);
- let off=0;
- for(let k=1;k<=i;k++) off+=intervalFor(a,a.episode+k);
+ // 앞 회차 날짜를 이어서 계산 (같은 설정이면 계산 결과를 재사용)
+ const sig=JSON.stringify([a.start,a.episode,a.interval,a.mode,a.days,a.changes]);
+ let c=_asCache.get(a); if(!c||c.sig!==sig){c={sig,dates:[dateOnly(a.start)]};_asCache.set(a,c);}
+ while(c.dates.length<=i){
+  const k=c.dates.length, prev=c.dates[k-1], r=ruleFor(a,a.episode+k);
+  let nd; if(r.mode==='monthly') nd=nextMonthlySlot(prev,r.days); else {nd=new Date(prev); nd.setDate(nd.getDate()+r.interval);}
+  c.dates.push(nd);
+ }
+ const d=new Date(c.dates[i]);
  const sh=(a.shifts||[]).filter(x=>x.ep<=ep).reduce((s,x)=>s+x.days,0);
- d.setDate(d.getDate()+off+sh);
+ d.setDate(d.getDate()+sh);
  return {ep, release:d, deadline:new Date(d)};
 }
 // 반복 일정의 날짜 목록 (fromKey~toKey 사이)
