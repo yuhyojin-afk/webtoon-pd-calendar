@@ -55,6 +55,7 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
  <div class="fFoot"><button class="mini" onclick="clearFilter()">선택 해제 (전체 보기)</button></div>
 </div></div>
 <button class="toggle active" id="notesToggle" onclick="toggleNotesPanel()">메모 숨기기</button>
+<button class="toggle" id="slackBtn" onclick="openSlackCfg()" title="마감 체크하면 슬랙으로 알림 보내기">슬랙 알림</button>
 <span id="viewMode" style="font-size:12px;color:#5f6368">현재: 마감일만 표시</span>
 <span id="syncArea" style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#5f6368"></span>
 <div class="nav"><button onclick="moveMonth(-1)">‹</button><button onclick="moveMonth(1)">›</button></div>
@@ -67,6 +68,7 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 <div class="box">
 <h2 id="modalTitle">작품 추가</h2>
 <div class="field"><label>작품명</label><input id="name" placeholder="예: 작품 A"></div>
+<div class="field"><label>정식 제목 <span style="color:#999">(슬랙 알림에 쓰여요 · 비우면 작품명 그대로)</span></label><input id="fullTitle" placeholder="예: 숨어드는 별"></div>
 <div class="field"><label>연재 시작일 <span style="color:#777">(이 날짜 이후 첫 연재 요일부터 시작)</span></label><input id="start" type="date" onchange="updatePreview()" oninput="updatePreview()"></div>
 <div class="field"><label>시작 회차</label><input id="episode" type="number" min="1" value="1" placeholder="예: 1"></div><div class="field"><label>완결 회차 <span style="color:#777">(완결작이 아니면 비워두세요)</span></label><input id="finalEpisode" type="number" min="1" placeholder="예: 50"></div>
 <div class="field"><label>연재 요일</label><select id="weekday" onchange="updatePreview()"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div>
@@ -173,6 +175,21 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 <div class="actions"><button class="btn" onclick="closeDateNoteModal()">취소</button><button class="btn" id="dateNoteDelBtn" onclick="deleteDateNote()" style="color:#c5221f">삭제</button><button class="btn primary" onclick="saveDateNote()">저장</button></div>
 </div></div>
 
+<div class="modal" id="slackModal">
+<div class="box" style="width:480px">
+<h2>슬랙 마감 알림</h2>
+<div class="dateHint">PD 마감 체크박스를 누르면 슬랙 채널에 마감 완료 메시지를 보내요. 메시지는 슬랙 '수신 웹후크' 봇 이름으로 올라가요.</div>
+<div class="checkRow"><input id="slOn" type="checkbox" onchange="updateSlackPreview()"><label for="slOn" class="ct"><b>마감 체크하면 슬랙으로 보내기</b></label></div>
+<div class="field"><label for="slUrl">웹후크 URL <span style="color:#999">(https://hooks.slack.com/services/… )</span></label><input id="slUrl" placeholder="https://hooks.slack.com/services/..." oninput="updateSlackPreview()"></div>
+<div class="field"><label for="slGroup">멘션할 그룹 이름</label><input id="slGroup" placeholder="제휴운영" oninput="updateSlackPreview()"></div>
+<div class="field"><label for="slGroupId">그룹 ID <span style="color:#999">(선택 · S로 시작 · 넣어야 실제로 알림이 가요)</span></label><input id="slGroupId" placeholder="예: S01ABCDEF" oninput="updateSlackPreview()"></div>
+<div class="field"><label for="slTpl">메시지 문구 <span style="color:#999">({멘션} {작품} {회차} 자리에 자동으로 들어가요)</span></label><input id="slTpl" oninput="updateSlackPreview()"></div>
+<div class="dateHint" id="slPreview" style="margin:0"></div>
+<details style="font-size:12px;color:#5f6368;margin-top:12px;line-height:1.6"><summary style="cursor:pointer;font-weight:600">웹후크 URL·그룹 ID 찾는 법</summary>
+<b>웹후크 URL</b><br>1) api.slack.com/apps 접속 → Create New App → From scratch (앱 이름: 유효진마감, 회사 워크스페이스 선택)<br>2) 왼쪽 Incoming Webhooks → 켜기(On)<br>3) Add New Webhook to Workspace → 보낼 채널(#원고입고-알림) 선택 → 허용<br>4) 생긴 URL을 복사해 위에 붙여넣기<br>※ 회사 슬랙 설정에 따라 관리자 승인이 필요할 수 있어요.<br><br><b>그룹 ID</b><br>슬랙에서 메시지 입력창에 @제휴운영 을 쓰고 그룹 이름을 눌러 프로필을 열기 → ⋮(더 보기) → '그룹 ID 복사'. 없으면 비워둬도 메시지는 가지만, 그룹 멤버에게 알림은 안 가요.</details>
+<div class="actions"><button class="btn" onclick="testSlack()" style="margin-right:auto">테스트 보내기</button><button class="btn" onclick="closeSlackCfg()">취소</button><button class="btn primary" onclick="saveSlackCfg()">저장</button></div>
+</div></div>
+
 <div class="modal" id="cfgModal">
 <div class="box" style="width:480px">
 <h2>☁ 구글 로그인 동기화 설정</h2>
@@ -201,6 +218,7 @@ function save(){localStorage.setItem(KEY,JSON.stringify(works));if(window.cloudP
 function closeModal(){document.getElementById('modal').classList.remove('show');}
 function getFormData(){
  const name=document.getElementById('name').value.trim();
+ const fullTitle=document.getElementById('fullTitle').value.trim();
  const start=document.getElementById('start').value;
  const episode=+document.getElementById('episode').value||1;
  const finalRaw=document.getElementById('finalEpisode').value.trim();
@@ -218,7 +236,7 @@ function getFormData(){
   interval:clamp(document.getElementById('aInterval').value,1,20,7),
   changes:readChanges()
  };
- return {name,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author};
+ return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author};
 }
 function openModal(work=null){
  document.getElementById('modal').classList.add('show');
@@ -227,6 +245,7 @@ function openModal(work=null){
  document.getElementById('saveWorkBtn').textContent=work?'저장':'추가';
  document.getElementById('exportFromModalBtn').style.display=work?'':'none';
  document.getElementById('name').value=work?.name||'';
+ document.getElementById('fullTitle').value=work?.fullTitle||'';
  document.getElementById('start').value=work?.start||'';
  document.getElementById('episode').value=work?.episode||1;
  document.getElementById('finalEpisode').value=work?.finalEpisode||'';
@@ -756,10 +775,52 @@ function memoFromEventModal(){
 }
 function addEventFromNotePop(){const k=notePopKey; closeNotePop(true); openEventModal(null,k);}
 ['evDate','evEvery','evCount','evUntil'].forEach(id=>document.addEventListener('input',e=>{if(e.target&&e.target.id===id)toggleEvRepeat();}));
-function toggleDone(workId,ep){const k=workId+'_'+ep;if(completed[k])delete completed[k];else completed[k]=true;saveCompleted();render();}
+function toggleDone(workId,ep){const k=workId+'_'+ep;const was=!!completed[k];if(was)delete completed[k];else completed[k]=true;saveCompleted();render();if(!was&&typeof ep==='number')notifySlackDone(workId,ep);}
+// ===== 슬랙 마감 알림 =====
+var SLACK_TPL='[{멘션}] <{작품}> {회차}화 마감 완료했습니다. 감사합니다 🙇‍♀️';
+var slackCfg=(()=>{try{return JSON.parse(localStorage.getItem('workCalendarSlackV1'))||{};}catch(e){return {};}})();
+function slackMention(c){const g=(c.group||'').trim().replace(/^@/,''), id=(c.groupId||'').trim();return id?`<!subteam^${id}>`:(g?'@'+g:'');}
+// forSend=true면 슬랙 규칙대로 < > & 를 바꿔서 <숨어드는 별> 이 그대로 보이게 하고, 멘션만 슬랙 멘션 코드로 넣음
+function slackText(c,title,ep,forSend){
+ let t=(c.tpl||SLACK_TPL).replace(/\{작품\}/g,title).replace(/\{회차\}/g,ep);
+ if(forSend) t=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const m=forSend?slackMention(c):(((c.group||'').trim().replace(/^@/,''))?'@'+(c.group||'').trim().replace(/^@/,''):'');
+ t=m?t.replace(/\{멘션\}/g,m):t.replace(/\[\{멘션\}\]\s*|\{멘션\}\s*/g,'');
+ return t;
+}
+function postSlack(url,text){
+ // 슬랙 웹후크는 브라우저에서 응답을 읽을 수 없어서(no-cors) 보내기만 함
+ return fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'payload='+encodeURIComponent(JSON.stringify({text}))});
+}
+function notifySlackDone(workId,ep){
+ if(!slackCfg.on||!slackCfg.url) return;
+ const w=works.find(x=>x.id===workId); if(!w) return;
+ const text=slackText(slackCfg,w.fullTitle||w.name,ep,true);
+ postSlack(slackCfg.url,text).then(()=>toast(`슬랙에 보냈어요: ${(w.fullTitle||w.name)} ${ep}화 마감 완료`)).catch(()=>toast('슬랙으로 보내지 못했어요. 인터넷 연결과 웹후크 URL을 확인해주세요'));
+}
+function renderSlackBtn(){const b=document.getElementById('slackBtn');if(!b)return;const on=!!(slackCfg.on&&slackCfg.url);b.classList.toggle('active',on);b.textContent=on?'슬랙 알림 켜짐':'슬랙 알림';}
+function readSlackForm(){const g=x=>document.getElementById(x).value.trim();return {on:document.getElementById('slOn').checked,url:g('slUrl'),group:g('slGroup'),groupId:g('slGroupId'),tpl:g('slTpl')||SLACK_TPL};}
+function openSlackCfg(){
+ const g=x=>document.getElementById(x);
+ g('slOn').checked=!!slackCfg.on; g('slUrl').value=slackCfg.url||''; g('slGroup').value=slackCfg.group??'제휴운영'; g('slGroupId').value=slackCfg.groupId||''; g('slTpl').value=slackCfg.tpl||SLACK_TPL;
+ updateSlackPreview(); g('slackModal').classList.add('show');
+}
+function closeSlackCfg(){document.getElementById('slackModal').classList.remove('show');}
+function updateSlackPreview(){
+ const c=readSlackForm(), w=works[0];
+ const sample=slackText(c,w?(w.fullTitle||w.name):'숨어드는 별',58);
+ const bad=c.url&&!/^https:\/\/hooks\.slack\.com\/services\//.test(c.url);
+ document.getElementById('slPreview').innerHTML=`미리보기: <b>${esc(sample)}</b>${bad?'<br><span style="color:#c5221f">웹후크 URL은 https://hooks.slack.com/services/ 로 시작해요.</span>':''}${c.on&&!c.url?'<br><span style="color:#c5221f">웹후크 URL을 넣어야 보낼 수 있어요.</span>':''}`;
+}
+function saveSlackCfg(){replaceObj(slackCfg,readSlackForm());localStorage.setItem('workCalendarSlackV1',JSON.stringify(slackCfg));if(window.cloudPush)cloudPush();renderSlackBtn();closeSlackCfg();toast(slackCfg.on&&slackCfg.url?'슬랙 알림을 켰어요':'슬랙 알림 설정을 저장했어요');}
+function testSlack(){
+ const c=readSlackForm(); if(!c.url){alert('웹후크 URL을 먼저 넣어주세요.');return;}
+ const w=works[0]; postSlack(c.url,'(테스트) '+slackText(c,w?(w.fullTitle||w.name):'작품',1,true)).then(()=>toast('테스트 메시지를 보냈어요. 슬랙 채널을 확인해주세요')).catch(()=>toast('보내지 못했어요. URL을 확인해주세요'));
+}
 function renderNotes(){document.getElementById('notes').innerHTML=works.map(w=>`<div class="noteCard"><div class="noteTitle"><span class="dot" style="background:${w.color};display:inline-block"></span> ${esc(w.name)}</div><textarea placeholder="마감 관련 메모..." oninput="notes[${w.id}]=this.value;saveNotes()">${esc(notes[w.id]||'')}</textarea></div>`).join('');}
 function render(){
  cleanFilter();
+ renderSlackBtn();
  renderWorks();
  renderNotes();
  renderFilterBtn();
@@ -1073,12 +1134,13 @@ function clearCfg(){
 }
 
 function snapshotData(){
- return {works,overrides,completed,notes,dateNotes,events};
+ return {works,overrides,completed,notes,dateNotes,events,slack:slackCfg};
 }
 function replaceObj(target,src){Object.keys(target).forEach(k=>delete target[k]);Object.assign(target,src||{});}
 function applyData(d,at){
  works=(d.works||[]).map(normWork);
  replaceObj(overrides,d.overrides);replaceObj(completed,d.completed);replaceObj(notes,d.notes);replaceObj(dateNotes,d.dateNotes);
+ if(d.slack) replaceObj(slackCfg,d.slack); localStorage.setItem('workCalendarSlackV1',JSON.stringify(slackCfg)); renderSlackBtn();
  if(d.events) replaceObj(events,d.events); // 예전 버전에서 저장한 데이터엔 events가 없으므로 그때는 지금 일정을 유지
  localStorage.setItem('workCalendarEventsV1',JSON.stringify(events));
  // 로컬에도 저장(클라우드로 다시 올리지는 않음)
