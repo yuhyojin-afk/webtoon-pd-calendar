@@ -833,11 +833,10 @@ function renderWorks(){
 var tasks=(()=>{try{return JSON.parse(localStorage.getItem('workCalendarTasksV1'))||{};}catch(e){return {};}})();
 var curTab='todo', tdTypeFilter='';
 const TD_TYPES=[
- {k:'feedback',label:'피드백',color:'#7b1fa2',bg:'#f3e5f5',strong:/피드백|피백|컨펌|검수|리뷰|수정\s*요청|코멘트/g,weak:/체크|확인|봐\s*주/g},
- {k:'meeting',label:'미팅·통화',color:'#00796b',bg:'#e0f2f1',strong:/미팅|회의|통화|전화|면담/g,weak:/콜|만나|약속|방문/g},
- {k:'settle',label:'정산·계약',color:'#8d5b00',bg:'#fff3d6',strong:/정산|계약|세금계산서|계산서|인보이스|입금|지급|견적/g,weak:/서류|비용/g},
- {k:'deadline',label:'원고·마감',color:'#1967d2',bg:'#e8f0fe',strong:/마감|입고|최종고|납품|송고|업로드/g,weak:/원고|콘티|선화|채색|작업|전달/g},
- {k:'promo',label:'홍보·제작',color:'#c2185b',bg:'#fce4ec',strong:/홍보|배너|프로모|이벤트|표지|썸네일|굿즈|티저/g,weak:/공지|런칭|시안/g},
+ {k:'pd',label:'PD할일',color:'#b3540a',bg:'#feefe3',strong:/전달|투고|공유|시안|내부|제작|캘린더|스케줄|일정|주소|선물|발송|정산|계약|계산서|인보이스|입금|지급|견적|홍보|배너|프로모|이벤트|표지|썸네일|굿즈|티저|공지|런칭|리디샵/g,weak:/잡기|잡아|보내|요청|서류|비용|등록|신청/g},
+ {k:'feedback',label:'피드백',color:'#7b1fa2',bg:'#f3e5f5',strong:/피드백|피백|컨펌|검수|리뷰|수정\s*요청|코멘트/g,weak:/체크|확인|봐\s*주|고민/g},
+ {k:'deadline',label:'원고 관련',color:'#1967d2',bg:'#e8f0fe',strong:/마감|입고|최종고|납품|송고|업로드/g,weak:/원고|콘티|선화|채색|작업|수정고|초안|진행\s*상황/g},
+ {k:'meeting',label:'미팅·통화',color:'#00796b',bg:'#e0f2f1',strong:/미팅|회의|통화|전화|면담/g,weak:/콜|만나|약속|방문|물어보|연락|문의/g},
  {k:'etc',label:'기타',color:'#5f6368',bg:'#f1f3f4',strong:null,weak:null}
 ];
 const tdType=k=>TD_TYPES.find(t=>t.k===k)||TD_TYPES[TD_TYPES.length-1];
@@ -871,7 +870,7 @@ function tdFindDate(text){
 }
 function tdParse(text){
  const w=tdFindWork(text), ep=(text.match(/(\d+)\s*화/)||[])[1];
- return {text:text.trim(),workId:w?w.id:null,type:tdFindType(text),ep:ep?+ep:null,date:tdFindDate(text)};
+ return {text:text.trim(),workId:w?w.id:null,type:tdFindType(text),ep:ep?+ep:null,date:tdFindDate(text),tv:2};
 }
 function tdChipHTML(p){
  const w=p.workId?works.find(x=>x.id===p.workId):null, t=tdType(p.type);
@@ -907,6 +906,8 @@ function renderTodo(){
  const today=key(new Date()), showDone=document.getElementById('tdShowDone').checked;
  const wf=document.getElementById('tdWorkFilter'), wv=wf.value;
  wf.innerHTML='<option value="">전체 작품</option><option value="none">개인/작품 없음</option>'+works.map(w=>`<option value="${w.id}">${esc(w.fullTitle||w.name)}</option>`).join(''); wf.value=wv;
+ // 분류가 바뀌기 전에 넣은 할 일은 새 분류(PD할일/피드백/원고 관련/미팅·통화/기타)로 한 번 다시 나눠요
+ let mig=false; Object.values(tasks).forEach(t=>{if(t.tv!==2){t.type=tdFindType(t.text||'');t.tv=2;mig=true;}}); if(mig) saveTasks();
  const all=Object.values(tasks);
  const pass=t=>(!tdTypeFilter||t.type===tdTypeFilter)&&(!wv||(wv==='none'?!t.workId:String(t.workId)===wv));
  const open=all.filter(t=>!t.done);
