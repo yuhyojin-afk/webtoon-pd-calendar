@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작품 마감 캘린더 (베타)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;color:#202124;background:#fff}
+.app{display:flex;height:100vh;min-width:1000px}.side{width:280px;border-right:1px solid #dadce0;padding:22px 18px;background:#fafafa}
+h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;border-radius:22px;padding:10px 17px;cursor:pointer;font-weight:600}.btn:hover{background:#f1f3f4}
+.section{margin-top:25px}.section h3{font-size:13px;color:#5f6368;margin:0 0 10px}.work{display:flex;align-items:center;gap:8px;padding:7px 4px;border-radius:7px}.work:hover{background:#eee}.dot{width:10px;height:10px;border-radius:50%;flex:none}.work label{flex:1;font-size:14px;cursor:pointer}.work-actions{display:flex;gap:2px}.mini{border:0;background:transparent;color:#777;cursor:pointer;font-size:13px;border-radius:5px;padding:3px 5px}.mini:hover{background:#e8eaed}.del{border:0;background:transparent;color:#777;cursor:pointer;font-size:16px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}.content{flex:1;display:flex;min-height:0}.calendarWrap{flex:1;min-width:0;display:flex;flex-direction:column}.notes{width:245px;border-left:1px solid #dadce0;background:#fafafa;padding:14px;overflow:auto}.noteCard{background:#fff;border:1px solid #dadce0;border-radius:8px;margin-bottom:10px;padding:10px}.noteTitle{font-size:13px;font-weight:600;margin-bottom:7px}.noteCard textarea{width:100%;height:72px;resize:vertical;border:1px solid #dadce0;border-radius:5px;padding:7px;font:12px Arial,"Noto Sans KR",sans-serif}.done{accent-color:#1a73e8}.top{height:68px;border-bottom:1px solid #dadce0;display:flex;align-items:center;padding:0 20px;gap:12px}.top .title{font-size:21px;font-weight:600;min-width:210px}.nav{display:flex;gap:4px}.nav button{border:0;background:#fff;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:20px}.nav button:hover{background:#f1f3f4}.today{border:1px solid #dadce0;background:#fff;border-radius:5px;padding:8px 13px;cursor:pointer}.toggle{border:1px solid #dadce0;background:#fff;border-radius:18px;padding:8px 13px;cursor:pointer}.toggle.active{background:#e8f0fe;color:#1967d2;border-color:#aecbfa}.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:38px repeat(6,1fr);min-height:0}.dow{border-right:1px solid #dadce0;border-bottom:1px solid #dadce0;text-align:center;padding:10px;font-size:12px;color:#5f6368}.cell{border-right:1px solid #dadce0;border-bottom:1px solid #dadce0;padding:5px;overflow:auto;position:relative;cursor:pointer}
+.cell.hasNote::after{content:'';position:absolute;top:0;right:0;width:0;height:0;border-top:11px solid #f9ab00;border-left:11px solid transparent;pointer-events:none}
+.cell.noteOpen{box-shadow:inset 0 0 0 2px #1a73e8}
+.cyc{display:inline-block;margin-left:4px;padding:0 5px;border-radius:8px;background:#e3e6e8;color:#5f6368;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px}.cyc.last{background:#fde2c8;color:#a35200}
+.dropPick{display:none;position:fixed;z-index:70;background:#fff;border:1px solid #dadce0;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px;min-width:220px}.dropPick.show{display:block}
+.dropPick .t{font-size:12px;color:#5f6368;margin-bottom:8px;line-height:1.4}.dropPick .t b{color:#202124}
+.dropPick .b{display:flex;flex-direction:column;gap:6px}.dropPick button{border:1px solid #dadce0;background:#fff;border-radius:16px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;text-align:left}.dropPick button:hover{background:#f1f3f4}.dropPick button.p{background:#1a73e8;border-color:#1a73e8;color:#fff}.dropPick button.c{border:0;color:#5f6368;font-weight:400;text-align:center}
+.event.custom{border:1px solid rgba(0,0,0,.08);cursor:pointer}.event.custom.personal{background:#efe9f8;border-left:5px solid #7e57c2}
+.notePop{display:none;position:fixed;z-index:60;width:250px;background:#fff;border:1px solid #dadce0;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px}.notePop.show{display:block}
+.notePop .t{font-size:12px;font-weight:600;color:#5f6368;margin-bottom:6px}
+.notePop textarea{width:100%;min-height:84px;border:1px solid #1a73e8;border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical;outline:none}
+.notePop .r{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:8px}.notePop .r button{border:1px solid #dadce0;background:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}.notePop .r .p{background:#1a73e8;border-color:#1a73e8;color:#fff}.notePop .r .x{color:#c5221f;margin-right:auto}
+.notePop .h{font-size:11px;color:#9aa0a6;margin-top:6px}
+.notePeek{display:none;position:fixed;z-index:55;max-width:240px;background:#fffbe6;border:1px solid #f4d06f;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.12);padding:8px 10px;font-size:13px;color:#3c3c3c;white-space:pre-wrap;word-break:break-word;pointer-events:none}.cell.dragover{background:#e8f0fe}.event.dragging{opacity:.4}.event[draggable="true"]{cursor:grab}.num{font-size:12px;color:#5f6368;margin:2px 4px 5px}.num.today{background:#1a73e8;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;padding:5px 0;margin:0 0 4px 2px}.event{font-size:11px;border-radius:4px;padding:4px 6px;margin:2px 0;line-height:1.25;color:#202124;white-space:nowrap;overflow:hidden}.event .small{font-size:10px;color:#555}.empty{background:#f8f9fa}.legend{font-size:11px;color:#666;margin-top:12px;line-height:1.5}
+.dateHint{font-size:13px;color:#5f6368;margin-bottom:14px;line-height:1.6}.dateHint b{color:#202124}.checkRow{display:flex;align-items:flex-start;gap:8px;margin:14px 0;padding:10px;background:#f8f9fa;border-radius:8px}.checkRow input{margin-top:3px}.checkRow .ct{font-size:13px;line-height:1.5}.checkRow .ct small{color:#5f6368;display:block;margin-top:2px}
+.authorBox{margin-top:16px;padding:12px;border:1px solid #f4c7a1;background:#fff8f1;border-radius:10px}.authorBox h4{margin:0;font-size:14px;color:#b45309}.authorBox .field label{color:#8a5a2b}.authorHead{display:flex;align-items:center;gap:8px}.authorHead input{width:auto}.event.author{background:#fff!important;border:1.5px dashed #e8710a}
+.chRow{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px}.chRow input{width:70px!important;padding:7px!important}
+.syncBtn{border:1px solid #dadce0;background:#fff;border-radius:18px;padding:7px 12px;cursor:pointer;font-size:12px;font-weight:600}.syncBtn:hover{background:#f1f3f4}.syncDot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.work.off label{opacity:.45}.work.off .dot{background:transparent!important;box-shadow:inset 0 0 0 2px #bbb}.vis{width:16px;height:16px;margin:0;cursor:pointer;flex:none}
+.legend summary{cursor:pointer;font-weight:600;color:#5f6368;list-style:none}.legend summary::-webkit-details-marker{display:none}.legend[open] summary{color:#202124}
+.top button{white-space:nowrap;flex:none}.top{gap:8px}#workFilterBtn{max-width:240px;overflow:hidden;text-overflow:ellipsis}#viewMode{white-space:nowrap}@media (max-width:1550px){#viewMode{display:none}}.fWrap{position:relative}.fPop{display:none;position:absolute;top:44px;left:0;z-index:50;width:300px;background:#fff;border:1px solid #dadce0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:10px}.fPop.show{display:block}.fHead{font-size:12px;color:#5f6368;margin:2px 4px 8px}.fSearch{width:100%;padding:9px 10px;border:2px solid #1a73e8;border-radius:8px;font-size:13px;outline:none}.fList{max-height:320px;overflow:auto;margin-top:8px}.fItem{display:flex;align-items:center;gap:10px;padding:6px 6px;border-radius:6px;cursor:pointer}.fItem:hover{background:#f1f3f4}.fItem input{width:16px;height:16px;margin:0;cursor:pointer}.chip{padding:3px 9px;border-radius:5px;font-size:13px;color:#202124}.fFoot{border-top:1px solid #eee;margin-top:6px;padding-top:6px;text-align:right}.toggle.filtered{background:#e8f0fe;color:#1967d2;border-color:#aecbfa;font-weight:600}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.28);align-items:center;justify-content:center}.modal.show{display:flex}.box{background:#fff;border-radius:12px;width:420px;max-height:92vh;overflow:auto;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.18)}.box h2{font-size:18px;margin:0 0 18px}.field{margin:12px 0}.field label{display:block;font-size:12px;color:#5f6368;margin-bottom:5px}.field input,.field select{width:100%;padding:10px;border:1px solid #dadce0;border-radius:6px;font-size:14px}.field input[type=color]{width:56px;height:38px;padding:3px;cursor:pointer}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+<h1>📅 작품 마감 캘린더 <span title="효진 전용 베타 버전 · 동료들은 기존 주소를 그대로 써요" style="font-size:11px;font-weight:700;color:#fff;background:#e8710a;border-radius:6px;padding:2px 6px;vertical-align:3px">BETA</span></h1>
+<button class="btn" onclick="openModal()">＋ 작품 추가</button> <button class="btn" onclick="openEventModal(null,key(new Date()))" title="런칭일, 표지 작업, 회의처럼 직접 넣는 일정">＋ 일정 추가</button>
+<div class="section"><h3>작품</h3><div id="works"></div></div>
+<details class="legend" id="legendBox"><summary>ⓘ 사용법 보기</summary><div style="margin-top:8px">기본 화면은 <b>원고 마감일</b>만 표시됩니다.<br>연재일 보기 버튼으로 연재/휴재일을 함께 볼 수 있습니다.<br><br>작품명을 클릭하면 <b>설정을 수정</b>할 수 있습니다.<br>상단 <b>☰ 작품명</b> 필터에서 보고 싶은 작품만 골라 볼 수 있습니다(아무것도 고르지 않으면 전체 표시).<br>⚙ 설정 수정 · ⧉ 같은 설정 복사 · ↺ 밀린 일정 초기화<br><br>마감 일정은 자동 계산되며, <b>마감 일정을 다른 날짜로 드래그</b>하면 옮길 수 있습니다.<br>"이후 회차도 함께 밀기"를 선택하면 그 회차부터 이후 마감이 통째로 같은 간격만큼 밀립니다(작가 사정으로 전체가 지연될 때). 연재일은 바뀌지 않으니, 연재 요일 자체를 바꾸려면 작품 설정을 고쳐주세요. 해제하면 그 회차만 바뀝니다. 클릭하면 직접 날짜를 입력할 수도 있습니다.<br><br><b>✍ 작가 최종고 마감</b>은 점선 테두리로 표시됩니다. 작품 설정에서 첫 마감일·시작 회차·<b>마감 주기(1~20일)</b>를 입력하면 그 날짜부터 N일마다 자동 계산됩니다. <b>중간 주기 변경</b>으로 "36화부터 7일마다"처럼 특정 회차 이후 주기를 바꿀 수 있습니다. PD 마감과 똑같이 드래그/클릭으로 옮기거나 이후 회차까지 함께 밀 수 있습니다.<br><br><b>날짜 칸의 빈 곳을 클릭</b>하면 그 날짜로 일정 추가 창이 열립니다. 창 왼쪽 아래 <b>날짜 메모</b>를 누르면 그날 메모를 남길 수 있습니다. 메모가 있는 날은 칸 오른쪽 위 모서리에 노란 삼각형이 표시되고, 마우스를 올리면 내용이 보입니다. 내용을 지우고 저장하면 메모가 삭제됩니다.<br><br><b>＋ 일정 추가</b>(또는 날짜 칸의 빈 곳 클릭)으로 런칭·표지 작업·회의 같은 일정을 직접 넣을 수 있습니다. 작품을 고르면 작품 색으로, 고르지 않으면 보라색 개인 일정으로 표시됩니다. 일마다/주마다/매월 반복도 가능하고, 일정을 클릭하면 수정·삭제할 수 있습니다. 작품 일정은 공유용 추출에서 골라서 작가님께 함께 보낼 수 있습니다.</div></details>
+</aside>
+<main class="main">
+<div class="top">
+<div class="title" id="monthTitle"></div>
+<button class="today" onclick="goToday()">오늘</button>
+<button class="toggle" id="releaseToggle" onclick="toggleRelease()">연재일 보기</button>
+<button class="toggle active" id="authorToggle" onclick="toggleAuthor()">작가 마감 숨기기</button>
+<div class="fWrap" id="fWrap"><button class="toggle" id="workFilterBtn" onclick="toggleFilterPop(event)">☰ 작품명 ▾</button>
+<div class="fPop" id="workFilterPop" onclick="event.stopPropagation()">
+ <div class="fHead">작품명 <b>값을 포함하는 데이터</b></div>
+ <input id="workFilterSearch" class="fSearch" placeholder="하나 이상의 작품을 선택하세요." oninput="renderFilterList()">
+ <div id="workFilterList" class="fList"></div>
+ <div class="fFoot"><button class="mini" onclick="clearFilter()">선택 해제 (전체 보기)</button></div>
+</div></div>
+<button class="toggle active" id="notesToggle" onclick="toggleNotesPanel()">메모 숨기기</button>
+<button class="toggle" id="slackBtn" onclick="openSlackCfg()" title="마감 체크하면 슬랙으로 알림 보내기">슬랙 알림</button>
+<span id="viewMode" style="font-size:12px;color:#5f6368">현재: 마감일만 표시</span>
+<span id="syncArea" style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#5f6368"></span>
+<div class="nav"><button onclick="moveMonth(-1)">‹</button><button onclick="moveMonth(1)">›</button></div>
+</div>
+<div class="content"><div class="calendarWrap"><div class="grid" id="calendar"></div></div><aside class="notes" id="notesPanel"><div style="font-size:12px;color:#5f6368;margin-bottom:10px;font-weight:600">작품별 마감 메모</div><div id="notes"></div></aside></div>
+</main>
+</div>
+
+<div class="modal" id="modal">
+<div class="box">
+<h2 id="modalTitle">작품 추가</h2>
+<div class="field"><label>작품명</label><input id="name" placeholder="예: 작품 A"></div>
+<div class="field"><label>정식 제목 <span style="color:#999">(슬랙 알림에 쓰여요 · 비우면 작품명 그대로)</span></label><input id="fullTitle" placeholder="예: 숨어드는 별"></div>
+<div class="field"><label>연재 시작일 <span style="color:#777">(이 날짜 이후 첫 연재 요일부터 시작)</span></label><input id="start" type="date" onchange="updatePreview()" oninput="updatePreview()"></div>
+<div class="field"><label>시작 회차</label><input id="episode" type="number" min="1" value="1" placeholder="예: 1"></div><div class="field"><label>완결 회차 <span style="color:#777">(완결작이 아니면 비워두세요)</span></label><input id="finalEpisode" type="number" min="1" placeholder="예: 50"></div>
+<div class="field"><label>연재 요일</label><select id="weekday" onchange="updatePreview()"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div>
+<div class="field"><label>마감 기준</label><select id="deadline" onchange="updatePreview()"><option value="same">연재일에 마감</option><option value="prev1">연재 1일 전 마감</option><option value="prev2">연재 2일 전 마감</option><option value="prev3">연재 3일 전 마감</option></select></div>
+<div class="dateHint" id="schedulePreview" style="margin:-4px 0 8px;padding:8px 10px;background:#f8f9fa;border-radius:6px;font-size:12px"></div>
+<div class="field"><label>연재 주기</label>
+<div style="display:flex;gap:8px;align-items:center">
+<input id="cycle" type="number" min="1" value="4" style="width:90px"> <span>주 연재 +</span>
+<input id="breakWeeks" type="number" min="0" value="1" style="width:90px"> <span>주 휴재</span>
+</div></div>
+<div class="authorBox">
+ <div class="authorHead"><input id="aEnabled" type="checkbox" onchange="toggleAuthorFields()"><label for="aEnabled"><h4>✍ 작가님 최종고 마감 일정</h4></label></div>
+ <div id="authorFields" style="display:none">
+  <div class="field"><label>작가 첫 마감일 <span style="color:#999">(이 날짜가 시작 회차의 마감일)</span></label><input id="aStart" type="date" onchange="updateAuthorPreview()" oninput="updateAuthorPreview()"></div>
+  <div class="field"><label>시작 회차</label><input id="aEpisode" type="number" min="1" value="1" oninput="updateAuthorPreview()"></div>
+  <div class="field"><label>작가 최종고 마지막 회차 <span style="color:#999">(선택 · 이 회차까지만 표시 · 비우면 계속 이어짐)</span></label><input id="aEnd" type="number" min="1" placeholder="예: 75" oninput="updateAuthorPreview()"></div>
+  <div class="field"><label>마감 주기</label>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <select id="aMode" onchange="toggleAMode()" style="width:auto;flex:none"><option value="interval">며칠마다</option><option value="week">매주</option><option value="month">매달</option></select>
+    <span id="aIntervalWrap" style="display:flex;gap:6px;align-items:center"><input id="aInterval" type="number" min="1" max="20" value="7" style="width:70px" oninput="updateAuthorPreview()"> <span>일마다</span></span>
+    <span style="display:flex;gap:6px;align-items:center"><input id="aCount" type="number" min="1" max="10" value="1" style="width:70px" oninput="updateAuthorPreview()"> <span>편씩 마감</span></span>
+   </div>
+   <div id="aModeHint" style="font-size:12px;color:#999;margin-top:4px"></div></div>
+  <div class="field"><label>중간 주기 변경 <span style="color:#999">(해당 회차부터 이후 계속 적용)</span></label>
+   <div id="aChanges"></div>
+   <button type="button" class="btn" style="padding:6px 12px;font-size:12px;margin-top:4px" onclick="addChangeRow()">＋ 주기 변경 추가</button>
+  </div>
+  <div class="dateHint" id="authorPreview" style="margin:0;padding:8px 10px;background:#fff;border-radius:6px;font-size:12px"></div>
+ </div>
+</div>
+<div class="field"><label>색상</label><input id="color" type="color" value="#d2e3fc"></div>
+<input id="editId" type="hidden"><div class="actions"><button class="btn" id="exportFromModalBtn" onclick="exportFromModal()" style="margin-right:auto" title="작가님께 보낼 공유용 일정 링크 만들기 (저장된 일정 기준)">공유용 추출</button><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" id="saveWorkBtn" onclick="saveWork()">추가</button></div>
+</div></div>
+
+<div class="modal" id="exportModal">
+<div class="box">
+<h2>작가님 공유용 추출</h2>
+<div class="dateHint">이 작품 일정만 담은 읽기 전용 링크를 만들어요. 작가님은 로그인 없이 링크만 열면 볼 수 있어요.</div>
+<div class="field"><label for="exName">공유용 작품명</label><input id="exName" oninput="updateExport()"></div>
+<div class="field"><label>기간</label><div style="display:flex;gap:8px;align-items:center"><input id="exFrom" type="month" onchange="updateExport()" style="flex:1;min-width:0"><span>~</span><input id="exTo" type="month" onchange="updateExport()" style="flex:1;min-width:0"></div></div>
+<div class="field"><label>포함할 일정</label>
+ <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
+  <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:14px;color:#202124"><input id="exA" type="checkbox" checked onchange="updateExport()" style="width:auto">✍ 작가 최종고</label>
+  <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:14px;color:#202124"><input id="exR" type="checkbox" checked onchange="updateExport()" style="width:auto">연재일</label>
+  <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:14px;color:#202124"><input id="exH" type="checkbox" checked onchange="updateExport()" style="width:auto">휴재</label>
+  <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:14px;color:#202124"><input id="exD" type="checkbox" onchange="updateExport()" style="width:auto">마감(플랫폼 전달)</label>
+ </div></div>
+<div class="field" id="exCustomBox"></div>
+<div class="dateHint" id="exCount" style="margin:0"></div>
+<div class="field"><label for="exLink">공유 링크</label><input id="exLink" readonly onclick="this.select()"></div>
+<div class="actions"><button class="btn" onclick="closeExport()">닫기</button><button class="btn" onclick="previewExport()">미리보기</button><button class="btn primary" onclick="copyExport()">링크 복사</button></div>
+</div></div>
+
+<div class="dropPick" id="dropPick" role="dialog" aria-label="일정 옮기기">
+ <div class="t" id="dropPickTitle"></div>
+ <div class="b" id="dropPickBtns"></div>
+</div>
+
+<div class="modal" id="moveModal">
+<div class="box">
+<h2 id="moveModalTitle">마감일 변경</h2>
+<div class="dateHint" id="moveModalHint"></div>
+<div class="field"><label>새 마감일</label><input id="moveDate" type="date"></div>
+<div class="checkRow">
+ <input id="cascadeCheck" type="checkbox" checked>
+ <label for="cascadeCheck" class="ct">이 회차부터 이후 회차 마감도 함께 옮기기 (밀기·당기기)
+  <small>작가 사정 등으로 이 회차부터 마감이 통째로 며칠 밀렸을 때 사용하세요. 이후 회차 마감도 같은 간격만큼 자동으로 밀립니다(연재일은 그대로). 체크 해제하면 이 회차만 바뀝니다.</small>
+ </label>
+</div>
+<div class="actions"><button class="btn" onclick="closeMoveModal()">취소</button><button class="btn primary" onclick="confirmMove()">적용</button></div>
+</div></div>
+
+<div class="notePop" id="notePop" role="dialog" aria-label="날짜 메모">
+ <div class="t" id="notePopTitle">메모</div>
+ <textarea id="notePopText" placeholder="여기에 메모 입력"></textarea>
+ <div class="r"><button type="button" onclick="addEventFromNotePop()" title="이 날짜에 일정 추가">＋ 일정</button><button type="button" class="x" id="notePopDel" onclick="deleteNotePop()">삭제</button><button type="button" onclick="closeNotePop(false)">취소</button><button type="button" class="p" onclick="closeNotePop(true)">저장</button></div>
+ <div class="h">Ctrl+Enter 저장 · Esc 취소</div>
+</div>
+<div class="notePeek" id="notePeek"></div>
+
+<div class="modal" id="eventModal">
+<div class="box">
+<h2 id="eventModalTitle">일정 추가</h2>
+<div class="field"><label for="evTitle">일정 이름</label><input id="evTitle" placeholder="예: 런칭, 표지 작업, 내부 회의"></div>
+<div class="field"><label for="evDate">날짜 (반복이면 첫 날짜)</label><input id="evDate" type="date"></div>
+<div class="field"><label for="evWork">어디 일정인가요?</label><select id="evWork"></select></div>
+<div class="field"><label for="evRepeat">반복</label>
+ <div style="display:flex;gap:8px;align-items:center">
+  <select id="evRepeat" onchange="toggleEvRepeat()" style="flex:1"><option value="none">반복 안 함</option><option value="day">일마다</option><option value="week">주마다</option><option value="month">매월(같은 날짜)</option></select>
+  <span id="evEveryWrap" style="display:flex;gap:6px;align-items:center;flex:1"><input id="evEvery" type="number" min="1" value="1" style="width:70px"><span id="evEveryUnit">일마다</span></span>
+ </div></div>
+<div class="field" id="evEndWrap"><label for="evEnd">반복 끝</label>
+ <div style="display:flex;gap:8px;align-items:center">
+  <select id="evEnd" onchange="toggleEvRepeat()" style="flex:1"><option value="none">계속 반복</option><option value="count">횟수 정하기</option><option value="until">끝나는 날짜</option></select>
+  <input id="evCount" type="number" min="1" value="5" style="width:80px"><span id="evCountUnit">회</span>
+  <input id="evUntil" type="date" style="flex:1">
+ </div></div>
+<div class="dateHint" id="evPreview" style="margin:0"></div>
+<input id="evId" type="hidden">
+<div class="actions"><span style="display:flex;gap:8px;margin-right:auto"><button class="btn" id="evMemoBtn" onclick="memoFromEventModal()" title="이 날짜에 메모 남기기">날짜 메모</button><button class="btn" id="evDelBtn" onclick="deleteEvent()" style="color:#c5221f">삭제</button></span><button class="btn" onclick="closeEventModal()">취소</button><button class="btn primary" onclick="saveEvent()">저장</button></div>
+</div></div>
+
+<div class="modal" id="dateNoteModal">
+<div class="box">
+<h2 id="dateNoteModalTitle">날짜 메모</h2>
+<div class="field"><label>메모</label><textarea id="dateNoteText" rows="5" style="width:100%;padding:10px;border:1px solid #dadce0;border-radius:6px;font-size:14px;resize:vertical;font-family:inherit"></textarea></div>
+<div class="actions"><button class="btn" onclick="closeDateNoteModal()">취소</button><button class="btn" id="dateNoteDelBtn" onclick="deleteDateNote()" style="color:#c5221f">삭제</button><button class="btn primary" onclick="saveDateNote()">저장</button></div>
+</div></div>
+
+<div class="modal" id="slackModal">
+<div class="box" style="width:480px">
+<h2>슬랙 마감 알림</h2>
+<div class="dateHint">PD 마감 체크박스를 누르면 슬랙 채널에 마감 완료 메시지를 보내요. 메시지는 슬랙 '수신 웹후크' 봇 이름으로 올라가요.</div>
+<div class="checkRow"><input id="slOn" type="checkbox" onchange="updateSlackPreview()"><label for="slOn" class="ct"><b>마감 체크하면 슬랙으로 보내기</b></label></div>
+<div class="field"><label for="slUrl">웹후크 URL <span style="color:#999">(https://hooks.slack.com/services/… )</span></label><input id="slUrl" placeholder="https://hooks.slack.com/services/..." oninput="updateSlackPreview()"></div>
+<div class="field"><label for="slGroup">멘션할 그룹 이름</label><input id="slGroup" placeholder="제휴운영" oninput="updateSlackPreview()"></div>
+<div class="field"><label for="slGroupId">그룹 ID <span style="color:#999">(선택 · S로 시작 · 넣어야 실제로 알림이 가요)</span></label><input id="slGroupId" placeholder="예: S01ABCDEF" oninput="updateSlackPreview()">
+ <details id="slFind" style="font-size:12px;color:#5f6368;margin-top:6px"><summary style="cursor:pointer;color:#1a73e8;font-weight:600">그룹 ID 찾기 (토큰으로 목록 불러오기)</summary>
+  <div style="margin-top:6px;line-height:1.6">슬랙 앱 설정 → OAuth &amp; Permissions의 <b>Bot User OAuth Token</b>(xoxb-로 시작)을 붙여넣고 불러오기를 누르세요. 앱에 <b>usergroups:read</b> 권한이 있어야 해요. 토큰은 저장되지 않아요.</div>
+  <div style="display:flex;gap:6px;margin-top:6px"><input id="slToken" type="password" placeholder="xoxb-..." autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn" style="padding:6px 12px;font-size:12px" onclick="findSlackGroups()">불러오기</button></div>
+  <div id="slGroups" style="margin-top:6px;display:flex;flex-direction:column;gap:4px"></div>
+ </details></div>
+<div class="field"><label for="slTpl">메시지 문구 <span style="color:#999">({멘션} {작품} {회차} 자리에 자동으로 들어가요)</span></label><input id="slTpl" oninput="updateSlackPreview()"></div>
+<div class="dateHint" id="slPreview" style="margin:0"></div>
+<details style="font-size:12px;color:#5f6368;margin-top:12px;line-height:1.6"><summary style="cursor:pointer;font-weight:600">웹후크 URL·그룹 ID 찾는 법</summary>
+<b>웹후크 URL</b><br>1) api.slack.com/apps 접속 → Create New App → From scratch (앱 이름: 유효진마감, 회사 워크스페이스 선택)<br>2) 왼쪽 Incoming Webhooks → 켜기(On)<br>3) Add New Webhook to Workspace → 보낼 채널(#원고입고-알림) 선택 → 허용<br>4) 생긴 URL을 복사해 위에 붙여넣기<br>※ 회사 슬랙 설정에 따라 관리자 승인이 필요할 수 있어요.<br><br><b>그룹 ID</b><br>슬랙에서 메시지 입력창에 @제휴운영 을 쓰고 그룹 이름을 눌러 프로필을 열기 → ⋮(더 보기) → '그룹 ID 복사'. 없으면 비워둬도 메시지는 가지만, 그룹 멤버에게 알림은 안 가요.</details>
+<div class="actions"><button class="btn" onclick="testSlack()" style="margin-right:auto">테스트 보내기</button><button class="btn" onclick="closeSlackCfg()">취소</button><button class="btn primary" onclick="saveSlackCfg()">저장</button></div>
+</div></div>
+
+<div class="modal" id="cfgModal">
+<div class="box" style="width:480px">
+<h2>☁ 구글 로그인 동기화 설정</h2>
+<div class="dateHint">Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)에 있는 <b>firebaseConfig</b> 내용을 그대로 붙여넣으세요. <code>const firebaseConfig = { ... };</code> 전체를 붙여넣어도 됩니다.</div>
+<div class="field"><textarea id="cfgText" rows="9" style="width:100%;padding:10px;border:1px solid #dadce0;border-radius:6px;font:12px monospace;resize:vertical" placeholder="{ apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, ... }"></textarea></div>
+<div class="actions"><button class="btn" onclick="closeCfg()">취소</button><button class="btn" id="cfgClearBtn" onclick="clearCfg()" style="color:#c5221f">설정 지우기</button><button class="btn primary" onclick="saveCfg()">저장</button></div>
+</div></div>
+
+<script>
+const KEY='workCalendarV1';
+function clamp(v,min,max,def){v=parseInt(v,10);if(isNaN(v))v=def;return Math.min(max,Math.max(min,v));}
+// 마감 규칙 정리: mode = interval(며칠마다) | week(매주) | month(매달), count = 한 번에 몇 편
+function normRule(x){
+ x=x||{};
+ const mode=(x.mode==='month'||x.mode==='monthly')?'month':x.mode==='week'?'week':'interval';
+ const count=x.mode==='monthly'?Math.max(1,(x.days||[]).length):clamp(x.count,1,10,1);
+ return {mode,count,interval:clamp(x.interval,1,20,7)};
+}
+function normAuthor(a){
+ if(!a)return {enabled:false,start:'',episode:1,endEpisode:null,interval:7,changes:[],shifts:[]};
+ return {enabled:!!a.enabled,start:a.start||'',episode:+a.episode||1,endEpisode:(+a.endEpisode>0?+a.endEpisode:null),interval:clamp(a.interval,1,20,7),mode:normRule(a).mode,count:normRule(a).count,changes:Array.isArray(a.changes)?a.changes:[],shifts:Array.isArray(a.shifts)?a.shifts:[]};
+}
+function normWork(w){
+ const o={...w,breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author:normAuthor(w.author)};
+ // 예전 방식의 '함께 밀기'는 연재일까지 밀었으므로, 보이는 일정이 바뀌지 않게 연재일 밀림(releaseShifts)으로 옮김. 이후 '함께 밀기'는 마감만 옮김
+ if(o.shiftModel!==2){ if(o.shifts.length){o.releaseShifts=o.releaseShifts.concat(o.shifts);o.shifts=[];} o.shiftModel=2; }
+ return o;
+}
+let works=JSON.parse(localStorage.getItem(KEY)||'[]').map(normWork);
+let view=new Date(); view.setDate(1);
+
+function save(){localStorage.setItem(KEY,JSON.stringify(works));if(window.cloudPush)cloudPush();}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+function getFormData(){
+ const name=document.getElementById('name').value.trim();
+ const fullTitle=document.getElementById('fullTitle').value.trim();
+ const start=document.getElementById('start').value;
+ const episode=+document.getElementById('episode').value||1;
+ const finalRaw=document.getElementById('finalEpisode').value.trim();
+ const finalEpisode=finalRaw?Math.max(episode,+finalRaw):null;
+ const weekday=+document.getElementById('weekday').value;
+ const deadline=document.getElementById('deadline').value;
+ const cycle=Math.max(1,+document.getElementById('cycle').value||1);
+ const breakWeeks=Math.max(0,+document.getElementById('breakWeeks').value||0);
+ const color=document.getElementById('color').value;
+ const author={
+  enabled:document.getElementById('aEnabled').checked,
+  start:document.getElementById('aStart').value,
+  episode:+document.getElementById('aEpisode').value||1,
+  endEpisode:(+document.getElementById('aEnd').value>0?+document.getElementById('aEnd').value:null),
+  interval:clamp(document.getElementById('aInterval').value,1,20,7),
+  mode:document.getElementById('aMode').value,
+  count:clamp(document.getElementById('aCount').value,1,10,1),
+  changes:readChanges()
+ };
+ return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author};
+}
+function openModal(work=null){
+ document.getElementById('modal').classList.add('show');
+ document.getElementById('editId').value=work?work.id:'';
+ document.getElementById('modalTitle').textContent=work?'작품 설정 수정':'작품 추가';
+ document.getElementById('saveWorkBtn').textContent=work?'저장':'추가';
+ document.getElementById('exportFromModalBtn').style.display=work?'':'none';
+ document.getElementById('name').value=work?.name||'';
+ document.getElementById('fullTitle').value=work?.fullTitle||'';
+ document.getElementById('start').value=work?.start||'';
+ document.getElementById('episode').value=work?.episode||1;
+ document.getElementById('finalEpisode').value=work?.finalEpisode||'';
+ document.getElementById('weekday').value=work?.weekday??new Date().getDay();
+ document.getElementById('deadline').value=work?.deadline||'prev1';
+ document.getElementById('cycle').value=work?.cycle||4;
+ document.getElementById('breakWeeks').value=work?.breakWeeks??1;
+ document.getElementById('color').value=work?.color||'#d2e3fc';
+ // valueAsDate는 UTC 기준이라 한국 시간 새벽~오전 9시에 하루 전 날짜가 들어가는 문제가 있어 로컬 날짜로 직접 지정
+ if(!work) document.getElementById('start').value=key(new Date());
+ const a=normAuthor(work?.author);
+ document.getElementById('aEnabled').checked=a.enabled;
+ document.getElementById('aStart').value=a.start||document.getElementById('start').value;
+ document.getElementById('aEpisode').value=a.enabled?a.episode:(work?.episode||1);
+ document.getElementById('aInterval').value=a.interval;
+ document.getElementById('aEnd').value=a.endEpisode||'';
+ document.getElementById('aChanges').innerHTML='';
+ document.getElementById('aMode').value=normRule(a).mode;
+ document.getElementById('aCount').value=normRule(a).count;
+ a.changes.forEach(c=>addChangeRow(c.ep,c.interval,true,c));
+ toggleAMode(true);
+ toggleAuthorFields();
+ updatePreview();
+}
+const DOW_KR=['일','월','화','수','목','금','토'];
+function fmtD(d){return `${key(d)}(${DOW_KR[d.getDay()]})`;}
+function updatePreview(){
+ const box=document.getElementById('schedulePreview'); if(!box)return;
+ const st=document.getElementById('start').value;
+ if(!st){box.textContent='시작일을 선택하면 첫 연재일/마감일이 여기에 표시됩니다.';return;}
+ const wd=+document.getElementById('weekday').value;
+ const off={same:0,prev1:-1,prev2:-2,prev3:-3}[document.getElementById('deadline').value]??0;
+ const rel=calcFirstRelease(st,wd);
+ const dl=new Date(rel); dl.setDate(dl.getDate()+off);
+ box.innerHTML=`첫 연재일 <b>${fmtD(rel)}</b> → 첫 마감일 <b>${fmtD(dl)}</b>`;
+}
+function addChangeRow(ep,interval,silent,c){
+ const box=document.getElementById('aChanges');
+ if(ep==null){
+  const rows=readChanges();
+  const base=+document.getElementById('aEpisode').value||1;
+  ep=rows.length?rows[rows.length-1].ep+5:base+5;
+  interval=7;
+ }
+ const rr=normRule({...(c||{}),interval:interval||7});
+ const r=document.createElement('div');r.className='chRow';r.style.flexWrap='wrap';
+ r.innerHTML=`<input type="number" min="1" class="chEp" value="${ep}" oninput="updateAuthorPreview()"> <span>화부터</span>
+  <select class="chMode" style="width:auto!important;padding:6px!important" onchange="this.parentNode.querySelector('.chIvW').style.display=this.value==='interval'?'':'none';updateAuthorPreview()"><option value="interval">며칠마다</option><option value="week" ${rr.mode==='week'?'selected':''}>매주</option><option value="month" ${rr.mode==='month'?'selected':''}>매달</option></select>
+  <span class="chIvW" style="display:${rr.mode==='interval'?'':'none'}"><input type="number" min="1" max="20" class="chIv" value="${rr.interval}" oninput="updateAuthorPreview()"> <span>일마다</span></span>
+  <input type="number" min="1" max="10" class="chCnt" value="${rr.count}" oninput="updateAuthorPreview()"> <span>편씩</span>
+  <button type="button" class="mini" title="삭제" onclick="this.parentNode.remove();updateAuthorPreview()">✕</button>`;
+ box.appendChild(r);
+ if(!silent)updateAuthorPreview();
+}
+function ruleLabel(r){r=normRule(r);const per=r.mode==='month'?'매달':r.mode==='week'?'매주':`${r.interval}일마다`;return `${per} ${r.count}편씩`;}
+function toggleAMode(silent){
+ const m=document.getElementById('aMode').value;
+ document.getElementById('aIntervalWrap').style.display=m==='interval'?'flex':'none';
+ document.getElementById('aModeHint').textContent=m==='month'?'작가 첫 마감일과 같은 날짜에 매달 몇 편씩 받는지 (예: 매달 3편씩 → 18·19·20화, 다음 달 21·22·23화…)':m==='week'?'작가 첫 마감일과 같은 요일에 매주 몇 편씩 받는지':'1~20일 · 며칠마다 몇 편씩 받는지 (보통 1편)';
+ if(!silent) updateAuthorPreview();
+}
+function readChanges(){
+ const base=+document.getElementById('aEpisode').value||1;
+ const m={};
+ document.querySelectorAll('#aChanges .chRow').forEach(r=>{
+  const ep=parseInt(r.querySelector('.chEp').value,10);
+  if(isNaN(ep)||ep<=base)return;
+  const mode=r.querySelector('.chMode')?.value||'interval';
+  m[ep]={ep,mode:normRule({mode}).mode,interval:clamp(r.querySelector('.chIv').value,1,20,7),count:clamp(r.querySelector('.chCnt')?.value,1,10,1)};
+ });
+ return Object.keys(m).map(Number).sort((x,y)=>x-y).map(ep=>m[ep]);
+}
+function toggleAuthorFields(){
+ document.getElementById('authorFields').style.display=document.getElementById('aEnabled').checked?'':'none';
+ updateAuthorPreview();
+}
+function updateAuthorPreview(){
+ const box=document.getElementById('authorPreview'); if(!box)return;
+ const st=document.getElementById('aStart').value;
+ if(!st){box.textContent='시작일을 선택하면 첫 작가 마감일이 표시됩니다.';return;}
+ const raw=document.getElementById('aInterval').value;
+ const n=clamp(raw,1,20,7);
+ const bad=document.getElementById('aMode').value==='interval'&&raw!==''&&(+raw<1||+raw>20);
+ const ep=+document.getElementById('aEpisode').value||1;
+ const mode=document.getElementById('aMode').value, count=clamp(document.getElementById('aCount').value,1,10,1);
+ const tmp={author:{start:st,episode:ep,interval:n,mode,count,changes:readChanges(),shifts:[]}};
+ // 같은 날 마감인 회차끼리 묶어서 보여줌: 20·21·22화 12/31(목)
+ const groups=(from,howMany)=>{const out=[];let i=Math.max(0,from);while(out.length<=howMany&&i<from+200){const x=authorSchedule(tmp,i),k=key(x.deadline);const last=out[out.length-1];if(last&&last.k===k)last.eps.push(x.ep);else out.push({k,d:x.deadline,eps:[x.ep]});i++;}if(out.length>howMany)out.pop();return out.map(g=>`${g.eps.join('·')}화 ${fmtD(g.d)}`).join(' · ');};
+ let html=`<b>${ruleLabel(tmp.author)}</b> 최종고 마감 → ${groups(0,3)} …`;
+ tmp.author.changes.forEach(c=>{
+  html+=`<br>↳ <b>${c.ep}화부터 ${ruleLabel(c)}</b> → ${groups(c.ep-ep,2)} …`;
+ });
+ const ignored=document.querySelectorAll('#aChanges .chRow').length>tmp.author.changes.length;
+ if(ignored) html+='<br><span style="color:#c5221f">시작 회차 이하이거나 비어 있는 변경 회차는 저장되지 않습니다.</span>';
+ const end=+document.getElementById('aEnd').value||0;
+ const fin=+document.getElementById('finalEpisode').value||0;
+ if(end&&end<ep) html+=`<br><span style="color:#c5221f">⚠ 마지막 회차(${end}화)가 시작 회차(${ep}화)보다 작아서 표시되지 않습니다.</span>`;
+ else if(end) html+=`<br>↳ ${end}화 마감까지 표시`;
+ else html+=`<br>↳ 마지막 회차 없이 계속 표시${fin?` (연재 완결 ${fin}화와 무관)`:''}`;
+ box.innerHTML=html+(bad?'<br><span style="color:#c5221f">마감 주기는 1~20 사이 숫자로 저장됩니다.</span>':'');
+}
+function saveWork(){
+ const data=getFormData();
+ if(!data.name||!data.start){alert('작품명과 시작일을 입력해주세요.');return;}
+ if(data.author.enabled&&!data.author.start){alert('작가 마감 시작일을 입력해주세요.');return;}
+ const editId=document.getElementById('editId').value;
+ if(editId){
+   const id=+editId;
+   const idx=works.findIndex(w=>w.id===id);
+   if(idx>=0) works[idx]={...works[idx],...data,author:{...data.author,shifts:works[idx].author?.shifts||[]}};
+ }else{
+   works.push({id:Date.now(),...data,shiftModel:2,author:{...data.author,shifts:[]}});
+ }
+ save();closeModal();render();
+}
+function duplicateWork(id){
+ const w=works.find(x=>x.id===id); if(!w)return;
+ const copy={...w,name:w.name+' (복사본)',author:{...normAuthor(w.author),shifts:[]},shares:[]};
+ openModal(copy);
+ document.getElementById('editId').value='';
+ document.getElementById('modalTitle').textContent='작품 추가';
+ document.getElementById('saveWorkBtn').textContent='추가';
+}
+function delWork(id){
+ if(!confirm('이 작품을 삭제할까요?'))return;
+ works=works.filter(w=>w.id!==id);
+ // 삭제된 작품의 개별 수정/완료 체크/메모 잔여 데이터 정리
+ Object.keys(overrides).forEach(k=>{if(k.startsWith(id+'_'))delete overrides[k];});
+ Object.keys(completed).forEach(k=>{if(k.startsWith(id+'_'))delete completed[k];});
+ delete notes[id];
+ selectedWorks.delete(id); saveFilter();
+ saveOverrides();saveCompleted();saveNotes();
+ save();render();
+}
+function moveMonth(n){view.setMonth(view.getMonth()+n);render();}
+function goToday(){view=new Date();view.setDate(1);render();}
+function dateOnly(s){let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function key(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+let showRelease = false; // 기본값: 마감만 표시
+let showDateNotes = false; // 기본값: 날짜 메모 숨김
+// 작품별 필터 (노션 방식): 선택한 작품만 표시, 아무것도 선택 안 하면 전체 표시 (이 브라우저에만 저장)
+const FILTER_KEY='workCalendarFilterV1';
+let selectedWorks=new Set((()=>{try{return JSON.parse(localStorage.getItem(FILTER_KEY)||'[]');}catch(e){return [];}})());
+function saveFilter(){try{localStorage.setItem(FILTER_KEY,JSON.stringify([...selectedWorks]));}catch(e){}}
+function cleanFilter(){const ids=new Set(works.map(w=>w.id));[...selectedWorks].forEach(id=>{if(!ids.has(id))selectedWorks.delete(id);});}
+function isVisible(w){return selectedWorks.size===0||selectedWorks.has(w.id);}
+function toggleFilterWork(id){if(selectedWorks.has(id))selectedWorks.delete(id);else selectedWorks.add(id);saveFilter();render();renderFilterList();}
+function clearFilter(){selectedWorks.clear();saveFilter();render();renderFilterList();}
+function toggleFilterPop(e){e.stopPropagation();const p=document.getElementById('workFilterPop');const open=!p.classList.contains('show');p.classList.toggle('show',open);if(open){document.getElementById('workFilterSearch').value='';renderFilterList();setTimeout(()=>document.getElementById('workFilterSearch').focus(),0);}}
+document.addEventListener('click',()=>{const p=document.getElementById('workFilterPop');if(p)p.classList.remove('show');});
+function renderFilterList(){
+ const box=document.getElementById('workFilterList'); if(!box)return;
+ const q=(document.getElementById('workFilterSearch').value||'').trim().toLowerCase();
+ const list=works.filter(w=>!q||w.name.toLowerCase().includes(q));
+ box.innerHTML=list.length?list.map(w=>`<label class="fItem"><input type="checkbox" ${selectedWorks.has(w.id)?'checked':''} onchange="toggleFilterWork(${w.id})"><span class="chip" style="background:${w.color}">${esc(w.name)}</span></label>`).join(''):'<div style="font-size:12px;color:#888;padding:8px">일치하는 작품이 없습니다.</div>';
+}
+function renderFilterBtn(){
+ const b=document.getElementById('workFilterBtn'); if(!b)return;
+ const sel=works.filter(w=>selectedWorks.has(w.id));
+ b.classList.toggle('filtered',sel.length>0);
+ b.textContent=sel.length?`☰ 작품명: ${sel[0].name}${sel.length>1?` 외 ${sel.length-1}`:''} ▾`:'☰ 작품명 ▾';
+}
+// 작품 메모 패널 전체 열기/닫기
+const NOTES_PANEL_KEY='workCalendarNotesPanelV1';
+let showNotesPanel=(()=>{try{return localStorage.getItem(NOTES_PANEL_KEY)!=='0';}catch(e){return true;}})();
+function applyNotesPanel(){
+ const p=document.getElementById('notesPanel'),b=document.getElementById('notesToggle');
+ if(p)p.style.display=showNotesPanel?'':'none';
+ if(b){b.classList.toggle('active',showNotesPanel);b.textContent=showNotesPanel?'메모 숨기기':'메모 보기';}
+}
+function toggleNotesPanel(){showNotesPanel=!showNotesPanel;try{localStorage.setItem(NOTES_PANEL_KEY,showNotesPanel?'1':'0');}catch(e){}applyNotesPanel();}
+let showAuthor = true; // 기본값: 작가 마감 표시
+function toggleAuthor(){
+ showAuthor=!showAuthor;
+ const b=document.getElementById('authorToggle');
+ b.classList.toggle('active',showAuthor);
+ b.textContent=showAuthor?'작가 마감 숨기기':'작가 마감 보기';
+ render();
+}
+const overrides=JSON.parse(localStorage.getItem('workCalendarOverridesV1')||'{}');
+const completed=JSON.parse(localStorage.getItem('workCalendarCompletedV1')||'{}');
+const notes=JSON.parse(localStorage.getItem('workCalendarNotesV1')||'{}');
+const dateNotes=JSON.parse(localStorage.getItem('workCalendarDateNotesV1')||'{}');
+function saveOverrides(){localStorage.setItem('workCalendarOverridesV1',JSON.stringify(overrides));if(window.cloudPush)cloudPush();}
+function saveCompleted(){localStorage.setItem('workCalendarCompletedV1',JSON.stringify(completed));if(window.cloudPush)cloudPush();}
+function saveNotes(){localStorage.setItem('workCalendarNotesV1',JSON.stringify(notes));if(window.cloudPush)cloudPush();}
+// 직접 넣는 일정(작품 일정/개인 일정): {id:{id,title,date,workId|null,repeat:{type,every,end,count,until}}}
+const events=JSON.parse(localStorage.getItem('workCalendarEventsV1')||'{}');
+function saveEvents(){localStorage.setItem('workCalendarEventsV1',JSON.stringify(events));if(window.cloudPush)cloudPush();}
+function saveDateNotes(){localStorage.setItem('workCalendarDateNotesV1',JSON.stringify(dateNotes));if(window.cloudPush)cloudPush();}
+function toggleDateNotes(){
+ showDateNotes=!showDateNotes;
+ const b=document.getElementById('dateNoteToggle');
+ b.classList.toggle('active',showDateNotes);
+ b.textContent=showDateNotes?'날짜 메모 숨기기':'날짜 메모 보기';
+ render();
+}
+let dateNoteContext=null;
+function openDateNoteModal(dateKey){
+ dateNoteContext=dateKey;
+ document.getElementById('dateNoteModalTitle').textContent=`${dateKey} 메모`;
+ document.getElementById('dateNoteText').value=dateNotes[dateKey]||'';
+ document.getElementById('dateNoteDelBtn').style.display=dateNotes[dateKey]?'':'none';
+ document.getElementById('dateNoteModal').classList.add('show');
+}
+let notePopKey=null;
+function openNotePop(k,cell){
+ const pop=document.getElementById('notePop'), ta=document.getElementById('notePopText');
+ if(notePopKey===k){document.getElementById('notePopText').focus();return;}
+ if(notePopKey) closeNotePop(true,true);
+ notePopKey=k; hideNotePeek();
+ document.querySelectorAll('.cell.noteOpen').forEach(c=>c.classList.remove('noteOpen')); cell.classList.add('noteOpen');
+ const d=dateOnly(k);
+ document.getElementById('notePopTitle').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]}) 메모`;
+ ta.value=dateNotes[k]||'';
+ document.getElementById('notePopDel').style.visibility=dateNotes[k]?'visible':'hidden';
+ pop.classList.add('show');
+ const r=cell.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight;
+ let left=r.right-6; if(left+w>innerWidth-8) left=r.left-w+6; if(left<8) left=8;
+ let top=r.top; if(top+h>innerHeight-8) top=Math.max(8,innerHeight-h-8);
+ pop.style.left=left+'px'; pop.style.top=top+'px';
+ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
+}
+function closeNotePop(save,noRender){
+ if(!notePopKey) return;
+ const k=notePopKey, v=document.getElementById('notePopText').value.trim();
+ notePopKey=null;
+ document.getElementById('notePop').classList.remove('show');
+ document.querySelectorAll('.cell.noteOpen').forEach(c=>c.classList.remove('noteOpen'));
+ if(save&&v!==(dateNotes[k]||'')){ if(v) dateNotes[k]=v; else delete dateNotes[k]; saveDateNotes(); if(!noRender) render(); }
+}
+function deleteNotePop(){if(!notePopKey)return;document.getElementById('notePopText').value='';closeNotePop(true);}
+function showNotePeek(cell,k){
+ if(notePopKey||!dateNotes[k]) return;
+ const p=document.getElementById('notePeek'); p.textContent=dateNotes[k]; p.style.display='block';
+ const r=cell.getBoundingClientRect(); let left=r.right+4; if(left+p.offsetWidth>innerWidth-8) left=r.left-p.offsetWidth-4;
+ p.style.left=Math.max(8,left)+'px'; p.style.top=Math.max(8,Math.min(r.top,innerHeight-p.offsetHeight-8))+'px';
+}
+function hideNotePeek(){const p=document.getElementById('notePeek');if(p)p.style.display='none';}
+document.addEventListener('mousedown',e=>{if(notePopKey&&!e.target.closest('#notePop')&&!e.target.closest('.cell.noteOpen'))closeNotePop(true);});
+document.addEventListener('keydown',e=>{
+ if(!notePopKey) return;
+ if(e.key==='Escape'){e.preventDefault();closeNotePop(false);}
+ else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();closeNotePop(true);}
+});
+window.addEventListener('scroll',hideNotePeek,true);
+function closeDateNoteModal(){document.getElementById('dateNoteModal').classList.remove('show');dateNoteContext=null;}
+function saveDateNote(){
+ if(!dateNoteContext)return;
+ const v=document.getElementById('dateNoteText').value.trim();
+ if(v) dateNotes[dateNoteContext]=v; else delete dateNotes[dateNoteContext];
+ saveDateNotes(); closeDateNoteModal(); render();
+}
+function deleteDateNote(){
+ if(!dateNoteContext)return;
+ delete dateNotes[dateNoteContext];
+ saveDateNotes(); closeDateNoteModal(); render();
+}
+
+
+function shiftDaysFor(w,ep){
+ return (w.shifts||[]).filter(sh=>sh.ep<=ep).reduce((sum,sh)=>sum+sh.days,0);
+}
+function releaseShiftFor(w,ep){
+ return (w.releaseShifts||[]).filter(sh=>sh.ep<=ep).reduce((sum,sh)=>sum+sh.days,0);
+}
+// 시작일 이후 '연재 요일'에 해당하는 첫 날짜 (연재 요일 설정을 실제로 반영)
+function calcFirstRelease(startStr, weekday){
+ const s=dateOnly(startStr);
+ if(weekday!=null && !isNaN(weekday)) s.setDate(s.getDate()+((weekday-s.getDay()+7)%7));
+ return s;
+}
+function firstReleaseDate(w){
+ return calcFirstRelease(w.start, (w.weekday==null||w.weekday==='')?null:+w.weekday);
+}
+function episodeSchedule(w, episodeIndex){
+ const cycleLen=w.cycle+(w.breakWeeks??1);
+ const cycleNo=Math.floor(episodeIndex/w.cycle);
+ const pos=episodeIndex%w.cycle;
+ const ep=w.episode+episodeIndex;
+ const release=firstReleaseDate(w);
+ release.setDate(release.getDate()+cycleNo*cycleLen*7+pos*7+releaseShiftFor(w,ep));
+ // '이후 회차도 함께 밀기'(shifts)는 마감일만 밀고 연재일은 그대로 둠
+ const offset={same:0,prev1:-1,prev2:-2,prev3:-3}[w.deadline]??0;
+ const deadline=new Date(release);
+ deadline.setDate(deadline.getDate()+offset+shiftDaysFor(w,ep));
+ return {ep, release, deadline};
+}
+// 작가 최종고 마감 일정: 첫 마감일부터 N일(1~20)마다 반복
+// 해당 회차에 적용되는 주기: 그 회차 이하의 마지막 '주기 변경' 값, 없으면 기본 주기
+function intervalFor(a, ep){
+ let n=clamp(a.interval,1,20,7);
+ (a.changes||[]).forEach(c=>{if(c.ep<=ep)n=clamp(c.interval,1,20,7);});
+ return n;
+}
+// 'N화부터 M일마다' = (N-1)화 마감에서 M일 뒤가 N화 마감
+// 해당 회차에 적용되는 규칙 (중간 변경 반영). idx = 몇 번째 규칙인지(바뀌는 지점 판단용)
+function ruleFor(a, ep){
+ let r={...normRule(a),idx:0};
+ (a.changes||[]).forEach((c,i)=>{if(c.ep<=ep)r={...normRule(c),idx:i+1};});
+ return r;
+}
+// 다음 마감 묶음 날짜: 며칠마다 +N일 / 매주 +7일 / 매달 같은 날짜(말일이면 다음 달 말일)
+function nextBatchDate(prev,r,anchorDay){
+ if(r.mode==='week'){const d=new Date(prev);d.setDate(d.getDate()+7);return d;}
+ if(r.mode==='month'){const y=prev.getFullYear(),m=prev.getMonth()+1,last=new Date(y,m+1,0).getDate();return new Date(y,m,anchorDay==='last'?last:Math.min(anchorDay,last));}
+ const d=new Date(prev);d.setDate(d.getDate()+r.interval);return d;
+}
+const _asCache=new WeakMap();
+function authorSchedule(w, i){
+ const a=w.author;
+ const ep=a.episode+i;
+ // 앞 회차 날짜를 이어서 계산: 한 묶음(count편)은 같은 날, 묶음이 차면 다음 주기로 (같은 설정이면 결과 재사용)
+ const sig=JSON.stringify([a.start,a.episode,a.interval,a.mode,a.count,a.days,a.changes]);
+ let c=_asCache.get(a);
+ if(!c||c.sig!==sig){const s0=dateOnly(a.start);const r0=ruleFor(a,a.episode);c={sig,dates:[s0],pos:1,idx:r0.idx,anchor:s0.getDate()===new Date(s0.getFullYear(),s0.getMonth()+1,0).getDate()?'last':s0.getDate()};_asCache.set(a,c);}
+ while(c.dates.length<=i){
+  const k=c.dates.length, prev=c.dates[k-1], r=ruleFor(a,a.episode+k);
+  let nd;
+  if(r.idx!==c.idx){ // 규칙이 바뀌는 회차: 앞 회차 다음 주기부터 새로 묶음 시작
+   const pd=prev; c.anchor=pd.getDate()===new Date(pd.getFullYear(),pd.getMonth()+1,0).getDate()?'last':pd.getDate();
+   nd=nextBatchDate(prev,r,c.anchor); c.idx=r.idx; c.pos=1;
+   if(r.mode==='month') c.anchor=nd.getDate()===new Date(nd.getFullYear(),nd.getMonth()+1,0).getDate()?'last':nd.getDate();
+  } else if(c.pos<r.count){ nd=new Date(prev); c.pos++; }
+  else { nd=nextBatchDate(prev,r,c.anchor); c.pos=1; }
+  c.dates.push(nd);
+ }
+ const d=new Date(c.dates[i]);
+ const sh=(a.shifts||[]).filter(x=>x.ep<=ep).reduce((s,x)=>s+x.days,0);
+ d.setDate(d.getDate()+sh);
+ return {ep, release:d, deadline:new Date(d)};
+}
+// 반복 일정의 날짜 목록 (fromKey~toKey 사이)
+function eventOccurrences(ev,fromKey,toKey){
+ const out=[], r=ev.repeat||{type:'none'}, start=dateOnly(ev.date), every=Math.max(1,+r.every||1);
+ for(let i=0;i<3000;i++){
+  let d;
+  if(r.type==='day') d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i*every);
+  else if(r.type==='week') d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i*every*7);
+  else if(r.type==='month'){const m=new Date(start.getFullYear(),start.getMonth()+i*every,1);d=new Date(m.getFullYear(),m.getMonth(),Math.min(start.getDate(),new Date(m.getFullYear(),m.getMonth()+1,0).getDate()));}
+  else d=start;
+  const k=key(d);
+  if(k>toKey) break;
+  if(r.end==='until'&&r.until&&k>r.until) break;
+  if(r.end==='count'&&i>=Math.max(1,+r.count||1)) break;
+  if(k>=fromKey) out.push(k);
+  if(r.type==='none'||!r.type) break;
+ }
+ return out;
+}
+function repeatLabel(r){
+ if(!r||r.type==='none'||!r.type) return '';
+ const n=Math.max(1,+r.every||1);
+ const base=r.type==='day'?(n===1?'매일':`${n}일마다`):r.type==='week'?(n===1?'매주':`${n}주마다`):(n===1?'매월':`${n}개월마다`);
+ return base+(r.end==='count'?` · ${r.count}회`:r.end==='until'&&r.until?` · ~${r.until.slice(5).replace('-','/')}`:'');
+}
+function makeDateMap(){
+ const map={};
+ // 달력은 항상 6줄(42칸)이라 앞뒤로 최대 2주가량 다른 달 날짜가 보일 수 있음
+ const from=new Date(view.getFullYear(),view.getMonth(),1);
+ from.setDate(from.getDate()-14);
+ const to=new Date(view.getFullYear(),view.getMonth()+1,0);
+ to.setDate(to.getDate()+14);
+ const limit=new Date(to); limit.setDate(limit.getDate()+120); // 이 날짜를 넘으면 더 계산할 필요 없음
+  // 직접 넣은 일정: 작품 일정은 작품 필터를 따르고, 개인 일정은 항상 표시
+ {
+  const fk=key(from), tk=key(to);
+  Object.values(events).forEach(ev=>{
+   const w=ev.workId?works.find(x=>x.id===ev.workId):null;
+   if(ev.workId&&(!w||!isVisible(w))) return;
+   eventOccurrences(ev,fk,tk).forEach(k=>(map[k]??=[]).push({type:'임의',ev,w,date:k}));
+  });
+ }
+ works.filter(isVisible).forEach(w=>{
+   // 1화(i=0)부터 시작: 시작일 이전에는 회차가 생기지 않도록 함.
+   // 보이는 달 범위를 넘어갈 때까지 계산(예전의 '최대 80회차' 제한 제거).
+   for(let i=0;i<5000;i++){
+     const s=episodeSchedule(w,i);
+     if(!s) continue;
+     if(w.finalEpisode && s.ep>w.finalEpisode) break;
+     if(s.release>limit) break;
+     const oid=w.id+'_'+s.ep;
+     const override=overrides[oid];
+     const deadlineDate=override?dateOnly(override):s.deadline;
+     const dk=key(deadlineDate);
+     (map[dk]??=[]).push({w,s,type:'마감',overridden:!!override});
+     const rk=key(s.release);
+     (map[rk]??=[]).push({w,s,type:'연재'});
+   }
+   // Show the single original release weekday during each break cycle as 휴재,
+   // only when the release view is enabled.
+   if(w.author&&w.author.enabled&&w.author.start){
+     for(let i=0;i<5000;i++){
+       const s=authorSchedule(w,i);
+       // 작가 마감은 완결 회차와 무관(휴재 중 세이브 원고). 작가 마지막 회차를 정했으면 거기까지만
+       if(w.author.endEpisode && s.ep>w.author.endEpisode) break;
+       if(s.deadline>limit) break;
+       const ov=overrides[w.id+'_a_'+s.ep];
+       const dd=ov?dateOnly(ov):s.deadline;
+       (map[key(dd)]??=[]).push({w,s,type:'작가마감',overridden:!!ov});
+     }
+   }
+   if(showRelease){
+     for(let c=0;c<1000;c++){
+       const lastEp=w.episode+c*w.cycle+w.cycle-1;
+       if(w.finalEpisode && lastEp>=w.finalEpisode) break;
+       const base=firstReleaseDate(w);
+       base.setDate(base.getDate()+c*(w.cycle+(w.breakWeeks??1))*7+w.cycle*7+releaseShiftFor(w,lastEp));
+       if(base>limit) break;
+       for(let bw=0;bw<(w.breakWeeks??1);bw++){
+         const d=new Date(base); d.setDate(base.getDate()+bw*7);
+         if(d>=from&&d<=to){
+           (map[key(d)]??=[]).push({w,s:null,type:'휴재'});
+         }
+       }
+     }
+   }
+ });
+ return map;
+}
+let dragItem=null;
+let moveContext=null;
+// 마감을 끌어다 놓으면: '이 회차만' / '이후 회차도 함께' 중 고르는 작은 창 (앞으로 당기기도 같음)
+function hideDropPick(){document.getElementById('dropPick').classList.remove('show');}
+function showDropPick(item,toKey,e){
+ const {w,s}=item, isA=item.type==='작가마감', oid=w.id+(isA?'_a_':'_')+s.ep;
+ const fromKey=overrides[oid]||key(s.deadline), autoKey=key(s.deadline);
+ if(toKey===fromKey) return;
+ const days=Math.round((dateOnly(toKey)-dateOnly(fromKey))/864e5);
+ const pick=document.getElementById('dropPick');
+ document.getElementById('dropPickTitle').innerHTML=`<b>${esc(w.name)} ${s.ep}화 ${isA?'작가 최종고':'마감'}</b><br>${fmtD(dateOnly(fromKey))} → ${fmtD(dateOnly(toKey))} (${days>0?days+'일 밀기':(-days)+'일 당기기'})`;
+ const apply=(cascade)=>{moveContext={workId:w.id,ep:s.ep,fromKey,autoKey,isA};document.getElementById('moveDate').value=toKey;document.getElementById('cascadeCheck').checked=cascade;hideDropPick();confirmMove();};
+ const box=document.getElementById('dropPickBtns'); box.innerHTML='';
+ [['이 회차만 옮기기',false,''],[`${s.ep}화부터 이후 회차도 함께`,true,'p']].forEach(([t,c,cls])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=()=>apply(c);box.appendChild(b);});
+ const cb=document.createElement('button');cb.type='button';cb.className='c';cb.textContent='취소';cb.onclick=hideDropPick;box.appendChild(cb);
+ pick.classList.add('show');
+ let x=e.clientX+8,y=e.clientY+8; if(x+pick.offsetWidth>innerWidth-8)x=e.clientX-pick.offsetWidth-8; if(y+pick.offsetHeight>innerHeight-8)y=innerHeight-pick.offsetHeight-8;
+ pick.style.left=Math.max(8,x)+'px'; pick.style.top=Math.max(8,y)+'px';
+}
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#dropPick'))hideDropPick();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDropPick();});
+// 직접 넣은 일정 끌어다 옮기기: 한 번짜리는 그 날짜로, 반복 일정은 반복 전체를 같은 간격만큼 옮김
+function moveEventByDrag(item,toKey){
+ const ev=events[item.ev.id]; if(!ev||toKey===item.date) return;
+ const days=Math.round((dateOnly(toKey)-dateOnly(item.date))/864e5);
+ const d=dateOnly(ev.date); d.setDate(d.getDate()+days); ev.date=key(d);
+ if(ev.repeat&&ev.repeat.end==='until'&&ev.repeat.until){const u=dateOnly(ev.repeat.until);u.setDate(u.getDate()+days);ev.repeat.until=key(u);}
+ saveEvents(); render();
+ if(ev.repeat&&ev.repeat.type&&ev.repeat.type!=='none') toast(`'${ev.title}' 반복 일정 전체를 ${Math.abs(days)}일 ${days>0?'뒤로':'앞으로'} 옮겼어요`);
+}
+function editDeadline(item,prefillKey){
+ const {w,s}=item;
+ const isA=item.type==='작가마감';
+ const oid=w.id+(isA?'_a_':'_')+s.ep;
+ const current=overrides[oid]||key(s.deadline);
+ moveContext={workId:w.id,ep:s.ep,fromKey:current,autoKey:key(s.deadline),isA};
+ document.getElementById('moveModalTitle').textContent=`${w.name} ${s.ep}화 ${isA?'작가 최종고 ':''}마감일 변경`;
+ document.getElementById('moveModalHint').innerHTML=`기본(자동) 마감일: <b>${key(s.deadline)}</b>${overrides[oid]?` · 현재 지정된 마감일: <b>${current}</b>`:''}`;
+ document.getElementById('moveDate').value=prefillKey||current;
+ document.getElementById('cascadeCheck').checked=!!prefillKey;
+ document.getElementById('moveModal').classList.add('show');
+}
+function closeMoveModal(){document.getElementById('moveModal').classList.remove('show');moveContext=null;}
+function confirmMove(){
+ if(!moveContext)return;
+ const {workId,ep,fromKey,autoKey,isA}=moveContext;
+ const toKey=document.getElementById('moveDate').value;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(toKey)){alert('올바른 날짜를 선택해주세요.');return;}
+ const w=works.find(x=>x.id===workId); if(!w)return;
+ const cascade=document.getElementById('cascadeCheck').checked;
+ const oid=workId+(isA?'_a_':'_')+ep;
+ if(toKey===fromKey){closeMoveModal();return;}
+ if(cascade){
+   // 이미 개별 수정(override)된 회차여도, '자동 계산된 마감일' 기준으로 밀어야 새 날짜에 정확히 도착함
+   const delta=Math.round((dateOnly(toKey)-dateOnly(autoKey))/86400000);
+   const tgt=isA?w.author:w;
+   if(delta!==0){ tgt.shifts=tgt.shifts||[]; tgt.shifts.push({ep,days:delta}); }
+   delete overrides[oid];
+   saveOverrides();
+ }else{
+   if(toKey===autoKey) delete overrides[oid]; else overrides[oid]=toKey;
+   saveOverrides();
+ }
+ save(); closeMoveModal(); render();
+}
+function resetShifts(id){
+ const w=works.find(x=>x.id===id); if(!w)return;
+ if(!confirm(`${w.name}의 밀린 일정을 모두 초기화하고 원래 자동 계산된 일정으로 되돌릴까요?`))return;
+ w.shifts=[]; w.releaseShifts=[]; if(w.author) w.author.shifts=[]; save(); render();
+}
+function toggleRelease(){
+ showRelease=!showRelease;
+ const b=document.getElementById('releaseToggle');
+ b.classList.toggle('active',showRelease);
+ b.textContent=showRelease?'연재일 숨기기':'연재일 보기';
+ document.getElementById('viewMode').textContent=showRelease?'현재: 마감 + 연재/휴재 표시':'현재: 마감일만 표시';
+ render();
+}
+function renderWorks(){
+ document.getElementById('works').innerHTML=works.map(w=>`
+ <div class="work">
+  <span class="dot" style="background:${w.color}"></span>
+  <label onclick="openModal(works.find(x=>x.id===${w.id}))" title="클릭하여 작품 설정 수정">
+   ${esc(w.name)}<br><span style="color:#777;font-size:12px">${w.cycle}주+${w.breakWeeks??1}주 휴재</span>
+  </label>
+  <div class="work-actions">
+   ${((w.shifts&&w.shifts.length)||(w.releaseShifts&&w.releaseShifts.length)||(w.author?.shifts?.length))?`<button class="mini" onclick="resetShifts(${w.id})" title="밀린 일정 초기화">↺</button>`:''}
+   <button class="mini" onclick="openModal(works.find(x=>x.id===${w.id}))" title="설정 수정">⚙</button>
+   <button class="mini" onclick="duplicateWork(${w.id})" title="이 설정을 복사하여 새 작품 추가">⧉</button>
+   <button class="del" onclick="delWork(${w.id})" title="삭제">×</button>
+  </div>
+ </div>`).join('');
+}
+function toggleEvDone(k){if(completed[k])delete completed[k];else completed[k]=true;saveCompleted();render();}
+let evCtxDate=null;
+function openEventModal(id,dateKey){
+ const ev=id?events[id]:null, g=x=>document.getElementById(x);
+ evCtxDate=dateKey||(ev?ev.date:key(new Date()));
+ g('evMemoBtn').textContent=dateNotes[evCtxDate]?'날짜 메모 (있음)':'날짜 메모';
+ g('eventModalTitle').textContent=ev?'일정 수정':'일정 추가';
+ g('evId').value=ev?ev.id:'';
+ g('evTitle').value=ev?ev.title:'';
+ g('evDate').value=ev?ev.date:(dateKey||key(new Date()));
+ g('evWork').innerHTML='<option value="">개인 일정 (작품과 상관없음)</option>'+works.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+ // 새 일정: 작품 필터가 걸려 있으면 그 작품(여러 개면 목록에서 첫 번째)을 기본으로, 아니면 개인 일정
+ const fw=works.find(w=>selectedWorks.size&&selectedWorks.has(w.id));
+ g('evWork').value=ev?(ev.workId?String(ev.workId):''):(fw?String(fw.id):'');
+ const r=(ev&&ev.repeat)||{type:'none',every:1,end:'none',count:5,until:''};
+ g('evRepeat').value=r.type||'none'; g('evEvery').value=r.every||1; g('evEnd').value=r.end||'none'; g('evCount').value=r.count||5; g('evUntil').value=r.until||'';
+ g('evDelBtn').style.display=ev?'':'none';
+ toggleEvRepeat();
+ g('eventModal').classList.add('show');
+ setTimeout(()=>g('evTitle').focus(),0);
+}
+function closeEventModal(){document.getElementById('eventModal').classList.remove('show');}
+function toggleEvRepeat(){
+ const g=x=>document.getElementById(x), t=g('evRepeat').value, rep=t!=='none', end=g('evEnd').value;
+ g('evEveryWrap').style.visibility=rep&&t!=='none'?'visible':'hidden';
+ g('evEveryUnit').textContent=t==='day'?'일마다':t==='week'?'주마다':'개월마다';
+ g('evEndWrap').style.display=rep?'':'none';
+ g('evCount').style.display=g('evCountUnit').style.display=end==='count'?'':'none';
+ g('evUntil').style.display=end==='until'?'':'none';
+ const tmp={date:g('evDate').value||key(new Date()),repeat:readEvRepeat()};
+ const next=tmp.date?eventOccurrences(tmp,tmp.date,'9999-12-31').slice(0,4).map(k=>fmtD(dateOnly(k))):[];
+ g('evPreview').textContent=rep&&next.length?`날짜: ${next.join(' · ')}${next.length>=4?' …':''}`:'';
+}
+function readEvRepeat(){
+ const g=x=>document.getElementById(x), t=g('evRepeat').value;
+ if(t==='none') return {type:'none'};
+ return {type:t,every:Math.max(1,+g('evEvery').value||1),end:g('evEnd').value,count:Math.max(1,+g('evCount').value||1),until:g('evUntil').value||''};
+}
+function saveEvent(){
+ const g=x=>document.getElementById(x), title=g('evTitle').value.trim(), date=g('evDate').value;
+ if(!title||!date){alert('일정 이름과 날짜를 입력해주세요.');return;}
+ const id=g('evId').value||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+ const wv=g('evWork').value;
+ events[id]={id,title,date,workId:wv?+wv:null,repeat:readEvRepeat()};
+ saveEvents(); closeEventModal(); render();
+}
+function deleteEvent(){
+ const id=document.getElementById('evId').value; if(!id||!events[id]) return;
+ if(!confirm(`'${events[id].title}' 일정을 삭제할까요?${events[id].repeat&&events[id].repeat.type!=='none'?' (반복 일정 전체가 삭제돼요)':''}`)) return;
+ delete events[id]; saveEvents(); closeEventModal(); render();
+}
+// 일정 창에서 '날짜 메모'를 누르면 그 날짜 칸에 메모 입력창을 띄움
+function memoFromEventModal(){
+ const k=evCtxDate; closeEventModal(); if(!k) return;
+ const d=dateOnly(k); if(d.getFullYear()!==view.getFullYear()||d.getMonth()!==view.getMonth()){view=new Date(d.getFullYear(),d.getMonth(),1);render();}
+ const cell=document.querySelector(`#calendar .cell[data-key="${k}"]`); if(cell) openNotePop(k,cell);
+}
+function addEventFromNotePop(){const k=notePopKey; closeNotePop(true); openEventModal(null,k);}
+['evDate','evEvery','evCount','evUntil'].forEach(id=>document.addEventListener('input',e=>{if(e.target&&e.target.id===id)toggleEvRepeat();}));
+function toggleDone(workId,ep){const k=workId+'_'+ep;const was=!!completed[k];if(was)delete completed[k];else completed[k]=true;saveCompleted();render();if(!was&&typeof ep==='number')notifySlackDone(workId,ep);}
+// ===== 슬랙 마감 알림 =====
+var SLACK_TPL='[{멘션}] <{작품}> {회차}화 마감 완료했습니다. 감사합니다 🙇‍♀️';
+var slackCfg=(()=>{try{return JSON.parse(localStorage.getItem('workCalendarSlackV1'))||{};}catch(e){return {};}})();
+function slackMention(c){const g=(c.group||'').trim().replace(/^@/,''), id=(c.groupId||'').trim();return id?`<!subteam^${id}>`:(g?'@'+g:'');}
+// forSend=true면 슬랙 규칙대로 < > & 를 바꿔서 <숨어드는 별> 이 그대로 보이게 하고, 멘션만 슬랙 멘션 코드로 넣음
+function slackText(c,title,ep,forSend){
+ let t=(c.tpl||SLACK_TPL).replace(/\{작품\}/g,title).replace(/\{회차\}/g,ep);
+ if(forSend) t=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const m=forSend?slackMention(c):(((c.group||'').trim().replace(/^@/,''))?'@'+(c.group||'').trim().replace(/^@/,''):'');
+ t=m?t.replace(/\{멘션\}/g,m):t.replace(/\[\{멘션\}\]\s*|\{멘션\}\s*/g,'');
+ return t;
+}
+function postSlack(url,text){
+ // 슬랙 웹후크는 브라우저에서 응답을 읽을 수 없어서(no-cors) 보내기만 함
+ return fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'payload='+encodeURIComponent(JSON.stringify({text}))});
+}
+function notifySlackDone(workId,ep){
+ if(!slackCfg.on||!slackCfg.url) return;
+ const w=works.find(x=>x.id===workId); if(!w) return;
+ const text=slackText(slackCfg,w.fullTitle||w.name,ep,true);
+ postSlack(slackCfg.url,text).then(()=>toast(`슬랙에 보냈어요: ${(w.fullTitle||w.name)} ${ep}화 마감 완료`)).catch(()=>toast('슬랙으로 보내지 못했어요. 인터넷 연결과 웹후크 URL을 확인해주세요'));
+}
+function renderSlackBtn(){const b=document.getElementById('slackBtn');if(!b)return;const on=!!(slackCfg.on&&slackCfg.url);b.classList.toggle('active',on);b.textContent=on?'슬랙 알림 켜짐':'슬랙 알림';}
+function readSlackForm(){const g=x=>document.getElementById(x).value.trim();return {on:document.getElementById('slOn').checked,url:g('slUrl'),group:g('slGroup'),groupId:g('slGroupId'),tpl:g('slTpl')||SLACK_TPL};}
+function openSlackCfg(){
+ const g=x=>document.getElementById(x);
+ g('slOn').checked=!!slackCfg.on; g('slUrl').value=slackCfg.url||''; g('slGroup').value=slackCfg.group??'제휴운영'; g('slGroupId').value=slackCfg.groupId||''; g('slTpl').value=slackCfg.tpl||SLACK_TPL;
+ updateSlackPreview(); g('slackModal').classList.add('show');
+}
+// 토큰으로 사용자 그룹 목록을 불러와 그룹 ID를 골라 넣음 (토큰은 저장하지 않음)
+async function findSlackGroups(){
+ const tk=document.getElementById('slToken').value.trim(), box=document.getElementById('slGroups');
+ if(!tk){box.innerHTML='<span style="color:#c5221f">토큰을 붙여넣어 주세요.</span>';return;}
+ box.textContent='불러오는 중…';
+ try{
+  const r=await fetch('https://slack.com/api/usergroups.list',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'token='+encodeURIComponent(tk)});
+  const j=await r.json();
+  if(!j.ok){const why={invalid_auth:'토큰이 올바르지 않아요. xoxb-로 시작하는 Bot User OAuth Token인지 확인해주세요.',missing_scope:'앱에 usergroups:read 권한이 없어요. 권한을 추가하고 앱을 다시 설치(reinstall)해주세요.',not_authed:'토큰을 넣어주세요.'}[j.error]||('오류: '+j.error);box.innerHTML=`<span style="color:#c5221f">${esc(why)}</span>`;return;}
+  const gs=(j.usergroups||[]).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  if(!gs.length){box.textContent='사용자 그룹이 없어요.';return;}
+  box.innerHTML='';
+  gs.forEach(g=>{const b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='padding:6px 10px;font-size:12px;text-align:left';b.textContent=`${g.name} (@${g.handle}) · ${g.id}`;b.onclick=()=>{document.getElementById('slGroupId').value=g.id;document.getElementById('slGroup').value=g.handle;document.getElementById('slToken').value='';box.innerHTML=`<span style="color:#1e8e3e">${esc(g.name)} 그룹 ID를 넣었어요. 저장을 눌러주세요.</span>`;updateSlackPreview();};box.appendChild(b);});
+ }catch(e){box.innerHTML='<span style="color:#c5221f">불러오지 못했어요. 인터넷 연결을 확인해주세요.</span>';}
+}
+function closeSlackCfg(){document.getElementById('slackModal').classList.remove('show');}
+function updateSlackPreview(){
+ const c=readSlackForm(), w=works[0];
+ const sample=slackText(c,w?(w.fullTitle||w.name):'숨어드는 별',58);
+ const bad=c.url&&!/^https:\/\/hooks\.slack\.com\/services\//.test(c.url);
+ document.getElementById('slPreview').innerHTML=`미리보기: <b>${esc(sample)}</b>${bad?'<br><span style="color:#c5221f">웹후크 URL은 https://hooks.slack.com/services/ 로 시작해요.</span>':''}${c.on&&!c.url?'<br><span style="color:#c5221f">웹후크 URL을 넣어야 보낼 수 있어요.</span>':''}`;
+}
+function saveSlackCfg(){replaceObj(slackCfg,readSlackForm());localStorage.setItem('workCalendarSlackV1',JSON.stringify(slackCfg));if(window.cloudPush)cloudPush();renderSlackBtn();closeSlackCfg();toast(slackCfg.on&&slackCfg.url?'슬랙 알림을 켰어요':'슬랙 알림 설정을 저장했어요');}
+function testSlack(){
+ const c=readSlackForm(); if(!c.url){alert('웹후크 URL을 먼저 넣어주세요.');return;}
+ const w=works[0]; postSlack(c.url,'(테스트) '+slackText(c,w?(w.fullTitle||w.name):'작품',1,true)).then(()=>toast('테스트 메시지를 보냈어요. 슬랙 채널을 확인해주세요')).catch(()=>toast('보내지 못했어요. URL을 확인해주세요'));
+}
+function renderNotes(){document.getElementById('notes').innerHTML=works.map(w=>`<div class="noteCard"><div class="noteTitle"><span class="dot" style="background:${w.color};display:inline-block"></span> ${esc(w.name)}</div><textarea placeholder="마감 관련 메모..." oninput="notes[${w.id}]=this.value;saveNotes()">${esc(notes[w.id]||'')}</textarea></div>`).join('');}
+function render(){
+ cleanFilter();
+ renderSlackBtn();
+ renderWorks();
+ renderNotes();
+ renderFilterBtn();
+ applyNotesPanel();
+ const y=view.getFullYear(),m=view.getMonth();
+ document.getElementById('monthTitle').textContent=`${y}년 ${m+1}월`;
+ const cal=document.getElementById('calendar'); cal.innerHTML='';
+ ['일','월','화','수','목','금','토'].forEach(x=>{let e=document.createElement('div');e.className='dow';e.textContent=x;cal.appendChild(e);});
+ const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
+ const dateMap=makeDateMap();
+ for(let i=0;i<42;i++){
+  let d=new Date(start);d.setDate(start.getDate()+i);
+  let cell=document.createElement('div');cell.className='cell'+(d.getMonth()!==m?' empty':'');
+  const cellKey=key(d);
+  cell.ondragover=(e)=>{if(dragItem){e.preventDefault();cell.classList.add('dragover');}};
+  cell.ondragleave=()=>{cell.classList.remove('dragover');};
+  cell.ondrop=(e)=>{
+    e.preventDefault();cell.classList.remove('dragover');
+    if(!dragItem)return;
+    const item=dragItem; dragItem=null;
+    if(item.type==='임의') moveEventByDrag(item,cellKey,e); else showDropPick(item,cellKey,e);
+  };
+  let n=document.createElement('div');n.className='num';
+  if(key(d)===key(new Date()))n.className+=' today';
+  n.textContent=d.getDate();cell.appendChild(n);
+  // 날짜 메모: 칸의 빈 곳을 클릭하면 메모 입력창, 메모가 있으면 모서리에 표시(구글 시트 메모처럼)
+  if(notePopKey===cellKey) cell.classList.add('noteOpen');
+  if(dateNotes[cellKey]){
+    cell.classList.add('hasNote');
+    cell.onmouseenter=()=>showNotePeek(cell,cellKey);
+    cell.onmouseleave=hideNotePeek;
+  }
+  cell.dataset.key=cellKey;
+  // 빈 곳 클릭 = 일정 추가 (날짜 메모는 일정 창의 '날짜 메모' 버튼으로)
+  cell.onclick=(e)=>{if(e.target.closest('.event,input,button,a,textarea,select'))return;openEventModal(null,cellKey);};
+  (dateMap[key(d)]||[]).forEach(item=>{
+    // Default: only deadlines. Release events are visible only when toggled.
+    if(item.type==='마감'){
+      let ev=document.createElement('div');ev.className='event';ev.style.background=item.w.color;
+      ev.style.cursor='grab';ev.title='드래그해서 날짜를 옮기거나, 클릭해서 직접 날짜를 입력할 수 있습니다.';
+      ev.draggable=true;
+      const ck=completed[item.w.id+'_'+item.s.ep]===true;
+      ev.innerHTML=`<div style="cursor:pointer"><input class="done" type="checkbox" ${ck?'checked':''} onclick="event.stopPropagation();toggleDone(${item.w.id},${item.s.ep})"> <b style="${ck?'text-decoration:line-through;opacity:.55':''}">${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 마감${item.overridden?' · 수정됨':''}${([...(item.w.shifts||[]),...(item.w.releaseShifts||[])].some(sh=>sh.ep<=item.s.ep))?' · 일정밀림':''}</span></div>`;
+      ev.onclick=(e)=>{if(e.target.tagName!=='INPUT') editDeadline(item)};
+      ev.ondragstart=(e)=>{dragItem=item; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
+      ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
+      cell.appendChild(ev);
+    } else if(showAuthor && item.type==='작가마감'){
+      let ev=document.createElement('div');ev.className='event author';ev.style.borderLeft=`5px solid ${item.w.color}`;
+      ev.style.cursor='grab';ev.title='작가 최종고 마감 · 드래그하거나 클릭해서 날짜를 바꿀 수 있습니다.';
+      ev.draggable=true;
+      const ck=completed[item.w.id+'_a_'+item.s.ep]===true;
+      ev.innerHTML=`<div style="cursor:pointer"><input class="done" type="checkbox" ${ck?'checked':''} onclick="event.stopPropagation();toggleDone(${item.w.id},'a_${item.s.ep}')"> <b style="${ck?'text-decoration:line-through;opacity:.55':''}">✍ ${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 작가 최종고${item.overridden?' · 수정됨':''}${(item.w.author.shifts||[]).some(sh=>sh.ep<=item.s.ep)?' · 일정밀림':''}</span></div>`;
+      ev.onclick=(e)=>{if(e.target.tagName!=='INPUT') editDeadline(item)};
+      ev.ondragstart=(e)=>{dragItem=item; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
+      ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
+      cell.appendChild(ev);
+    } else if(showRelease && item.type==='연재'){
+      let ev=document.createElement('div');ev.className='event';ev.style.background='#f1f3f4';ev.style.color='#5f6368';
+      // 정기휴재가 있는 작품은 이번 연재 묶음에서 몇 번째인지 작게 표시 (예: 3/5 → 휴재까지 2회 남음)
+      let cyc='';
+      if((item.w.breakWeeks??1)>0&&item.w.cycle>1){
+        const pos=((item.s.ep-item.w.episode)%item.w.cycle)+1, left=item.w.cycle-pos;
+        cyc=` <span class="cyc${left===0?' last':''}" title="${left?`정기휴재까지 ${left}회 남음`:'이번 회 다음은 정기휴재'}">${pos}/${item.w.cycle}</span>`;
+      }
+      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 연재</span>${cyc}`;
+      cell.appendChild(ev);
+    } else if(item.type==='임의'){
+      const ckKey='ev_'+item.ev.id+'_'+item.date, ck=completed[ckKey]===true;
+      let ev=document.createElement('div');ev.className='event custom'+(item.w?'':' personal');
+      if(item.w){ev.style.background=item.w.color+'40';ev.style.borderLeft=`5px solid ${item.w.color}`;}
+      const rl=repeatLabel(item.ev.repeat);
+      ev.innerHTML=`<div><input class="done" type="checkbox" ${ck?'checked':''} onclick="event.stopPropagation();toggleEvDone('${ckKey}')"> <b style="${ck?'text-decoration:line-through;opacity:.55':''}">${esc(item.ev.title)}</b><br><span class="small">${item.w?esc(item.w.name):'개인 일정'}${rl?' · '+rl:''}</span></div>`;
+      ev.onclick=(e)=>{if(e.target.tagName!=='INPUT') openEventModal(item.ev.id,item.date)};
+      ev.draggable=true; ev.title='클릭해서 수정 · 끌어다 놓으면 날짜 이동';
+      ev.ondragstart=(e)=>{dragItem=item; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
+      ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
+      cell.appendChild(ev);
+    } else if(showRelease && item.type==='휴재'){
+      let ev=document.createElement('div');ev.className='event';ev.style.background='#f8f9fa';ev.style.color='#5f6368';
+      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">휴재</span>`;
+      cell.appendChild(ev);
+    }
+  });
+  cal.appendChild(cell);
+ }
+}
+// ===== 작가님 공유용 추출 =====
+let exportId=null;
+function exportEvents(w,fromKey,toKey){
+ const ev=[], to=dateOnly(toKey), fin=w.finalEpisode||Infinity;
+ for(let i=0;i<5000;i++){
+  const s=episodeSchedule(w,i); if(s.ep>fin||s.release>to) break;
+  const ov=overrides[w.id+'_'+s.ep];
+  ev.push(['d',s.ep,key(ov?dateOnly(ov):s.deadline)]); ev.push(['r',s.ep,key(s.release)]);
+ }
+ const a=w.author;
+ if(a&&a.enabled&&a.start){
+  for(let i=0;i<5000;i++){
+   const s=authorSchedule(w,i); if(a.endEpisode&&s.ep>a.endEpisode) break; if(s.deadline>to) break;
+   const ov=overrides[w.id+'_a_'+s.ep]; ev.push(['a',s.ep,key(ov?dateOnly(ov):s.deadline)]);
+  }
+ }
+ for(let c=0;c<1000;c++){
+  const lastEp=w.episode+c*w.cycle+w.cycle-1;
+  if(w.finalEpisode&&lastEp>=w.finalEpisode) break;
+  const base=firstReleaseDate(w);
+  base.setDate(base.getDate()+c*(w.cycle+(w.breakWeeks??1))*7+w.cycle*7+releaseShiftFor(w,lastEp));
+  if(base>to) break;
+  for(let bw=0;bw<(w.breakWeeks??1);bw++){const d=new Date(base);d.setDate(base.getDate()+bw*7);ev.push(['h',null,key(d)]);}
+ }
+ return ev.filter(e=>e[2]>=fromKey&&e[2]<=toKey);
+}
+function exportDefaultEnd(w){
+ // 완결 회차 연재일 / 작가 마지막 회차 중 늦은 달. 작가 마감이 끝없이 이어지면 3개월 더 보여줌
+ let end=new Date(); end.setMonth(end.getMonth()+6);
+ const c=[];
+ if(w.finalEpisode) c.push(episodeSchedule(w,w.finalEpisode-w.episode).release);
+ const a=w.author;
+ if(a&&a.enabled&&a.start&&a.endEpisode&&a.endEpisode>=a.episode) c.push(authorSchedule(w,a.endEpisode-a.episode).deadline);
+ if(c.length){end=new Date(Math.max(...c));if(a&&a.enabled&&a.start&&!a.endEpisode){end.setMonth(end.getMonth()+3);}}
+ return key(end).slice(0,7);
+}
+function openExport(id){
+ const w=works.find(x=>x.id===id); if(!w) return;
+ exportId=id;
+ document.getElementById('exName').value=w.name;
+ document.getElementById('exFrom').value=key(new Date()).slice(0,7);
+ document.getElementById('exTo').value=exportDefaultEnd(w);
+ document.getElementById('exA').checked=!!(w.author&&w.author.enabled);
+ document.getElementById('exR').checked=true; document.getElementById('exH').checked=true; document.getElementById('exD').checked=false;
+ const prev=(w.shares||[]).find(x=>x.name===w.name), chosen=new Set((prev&&prev.custom)||[]);
+ const mine=Object.values(events).filter(ev=>ev.workId===w.id).sort((a,b)=>a.date<b.date?-1:1);
+ document.getElementById('exCustomBox').innerHTML=mine.length?`<label>함께 공유할 기타 일정</label><div style="display:flex;flex-direction:column;gap:4px">${mine.map(ev=>`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#202124"><input type="checkbox" class="exC" value="${ev.id}" ${chosen.has(ev.id)?'checked':''} onchange="updateExport()" style="width:auto">${esc(ev.title)} <span style="color:#888;font-size:12px">${ev.date.slice(5).replace('-','/')}${repeatLabel(ev.repeat)?' · '+repeatLabel(ev.repeat):''}</span></label>`).join('')}</div>`:'';
+ document.getElementById('exportModal').classList.add('show');
+ updateExport();
+}
+function exportFromModal(){const id=+document.getElementById('editId').value;if(!id)return;closeModal();openExport(id);}
+function closeExport(){document.getElementById('exportModal').classList.remove('show');}
+// 짧은 공유 코드: 2.작성일.기준일.그룹수.그룹들.작품명  (날짜=2020-01-01부터 일수, 36진수)
+// 그룹 = 종류+시작회차_첫날짜차이+날짜간격들 (회차가 1씩 이어질 때만 사용, 아니면 긴 형식으로)
+function shortShareCode(data){
+ const D0=Date.UTC(2020,0,1), day=k=>{const [y,m,d]=k.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-D0)/864e5);};
+ const n36=v=>{const a=Math.abs(v),sg=v<0?'-':'';return sg+(a<36?a.toString(36):a<1296?'~'+a.toString(36).padStart(2,'0'):'!'+a.toString(36).padStart(4,'0'));};
+ const groups=[];
+ if(data.c) return null; // 기타 일정이 있으면 긴 형식 사용
+ for(const t of ['a','r','h','d']){
+  const ev=data.e.filter(e=>e[0]===t); if(!ev.length) continue;
+  if(t!=='h') ev.sort((x,y)=>x[1]-y[1]); else ev.sort((x,y)=>x[2]-y[2]);
+  if(t!=='h'&&ev.some((e,i)=>i&&e[1]!==ev[i-1][1]+1)) return null;
+  let g=t+(t==='h'?'':ev[0][1])+'_'+n36(ev[0][2]);
+  for(let i=1;i<ev.length;i++) g+=n36(ev[i][2]-ev[i-1][2]);
+  groups.push(g);
+ }
+ return ['2',day(data.at).toString(36),day(data.b).toString(36),groups.length,...groups].join('.')+'.'+encodeURIComponent(data.n);
+}
+function b64url(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+// 공유 설정(spec) → 공유용 일정 데이터. 기간을 기본값 그대로 두면 일정이 늘어나도 자동으로 따라감
+function shareRange(w,spec){return {from:spec.autoFrom?key(new Date()).slice(0,7):spec.from, to:spec.autoTo?exportDefaultEnd(w):spec.to};}
+function buildShareData(w,spec){
+ const {from,to}=shareRange(w,spec); if(!from||!to||from>to) return null;
+ const endD=dateOnly(to+'-01'); const last=key(new Date(endD.getFullYear(),endD.getMonth()+1,0));
+ const ev=exportEvents(w,from+'-01',last).filter(e=>spec.sel[e[0]]);
+ const titles=[];
+ (spec.custom||[]).forEach(id=>{const ce=events[id]; if(!ce||ce.workId!==w.id) return; const idx=titles.push(ce.title)-1; eventOccurrences(ce,from+'-01',last).forEach(k=>ev.push(['c',idx,k]));});
+ ev.sort((x,y)=>x[2]<y[2]?-1:1);
+ if(!ev.length) return {empty:true,ev};
+ const base=ev[0][2], b=dateOnly(base);
+ const out={v:1,n:spec.name,at:key(new Date()),b:base,e:ev.map(([t,ep,d])=>[t,ep,Math.round((dateOnly(d)-b)/864e5)]),ev};
+ if(titles.length) out.c=titles;
+ return out;
+}
+let exportSpec=null;
+function updateExport(){
+ const w=works.find(x=>x.id===exportId); if(!w) return;
+ const g=id=>document.getElementById(id);
+ const from=g('exFrom').value, to=g('exTo').value, name=g('exName').value.trim()||w.name;
+ const sel={a:g('exA').checked,r:g('exR').checked,h:g('exH').checked,d:g('exD').checked};
+ const custom=[...document.querySelectorAll('#exCustomBox .exC:checked')].map(x=>x.value);
+ exportSpec={name,sel,custom,from,to,autoFrom:from===key(new Date()).slice(0,7),autoTo:to===exportDefaultEnd(w)};
+ let link='', msg=''; exportJson='';
+ if(!from||!to||from>to){msg='<span style="color:#c5221f">기간을 확인해주세요. 시작 달이 끝 달보다 늦어요.</span>';}
+ else{
+  const r=buildShareData(w,exportSpec);
+  const n=t=>r.ev.filter(e=>e[0]===t).length;
+  const parts=[['a','작가 최종고','개'],['r','연재일','개'],['h','휴재','주'],['d','마감','개'],['c','기타 일정','개']].filter(([t])=>(t==='c'?n('c'):sel[t])&&!(t==='h'&&!n(t))).map(([t,l,u])=>`${l} ${n(t)}${u}`);
+  if(r.empty){msg='<span style="color:#c5221f">이 기간에 선택한 일정이 없어요.</span>';}
+  else{
+   const {ev,...data}=r;
+   const short=shortShareCode(data);
+   link=new URL('share.html',ONLINE_URL).href+(short?'#s='+short:'#d='+b64url(JSON.stringify(data)));
+   exportJson=JSON.stringify(data); exportLong=link;
+   const existing=(w.shares||[]).find(x=>x.name===name);
+   if(shortCache[exportJson]) link=shortCache[exportJson];
+   msg=parts.join(' · ');
+   if(fbUser) msg+=existing?'<br><span style="color:#1e8e3e">이 이름으로 보낸 링크가 있어요. 같은 링크가 유지되고 내용만 최신으로 바뀌어요.</span>':'<br><span style="color:#5f6368">링크 복사를 누르면 짧은 링크로 바뀌어요. 이후 일정을 바꾸면 링크 내용도 자동으로 업데이트돼요.</span>';
+  }
+ }
+ g('exCount').innerHTML=msg; g('exLink').value=link;
+}
+// 짧은 링크: 로그인 상태면 공유용 일정을 Firebase(shares/번호)에 저장하고 …/s#번호 링크를 만듦
+let exportJson='', exportLong='', shortCache={};
+// 작품마다 보낸 링크(w.shares)를 기억해 두고, 일정이 바뀌면 같은 링크의 내용을 자동으로 업데이트함
+var shareLast={}, shareTimer=null;
+const shareUrl=id=>new URL('s',ONLINE_URL).href+'#'+id;
+const shareCmp=d=>JSON.stringify({...d,at:0});
+async function writeShare(id,data){
+ await firebase.firestore().collection('shares').doc(id).set({data:JSON.stringify(data),owner:fbUser.uid,updatedAt:Date.now()});
+ shareLast[id]=shareCmp(data);
+}
+async function ensureShortLink(){
+ if(!exportJson) return '';
+ if(shortCache[exportJson]) return shortCache[exportJson];
+ const w=works.find(x=>x.id===exportId);
+ if(!w||!fbUser||typeof firebase==='undefined') return exportLong;
+ w.shares=Array.isArray(w.shares)?w.shares:[];
+ let s=w.shares.find(x=>x.name===exportSpec.name);
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+ const id=s?s.id:Array.from(crypto.getRandomValues(new Uint8Array(7)),b=>chars[b%chars.length]).join('');
+ try{
+  await writeShare(id,JSON.parse(exportJson));
+  const spec={id,...exportSpec};
+  if(s) Object.assign(s,spec); else w.shares.push(spec);
+  save();
+  const link=shareUrl(id); shortCache[exportJson]=link; return link;
+ }catch(e){console.error(e);toast('짧은 링크를 만들지 못해 긴 링크를 사용해요');return exportLong;}
+}
+function scheduleShareSync(){clearTimeout(shareTimer);shareTimer=setTimeout(syncShares,1500);}
+async function syncShares(){
+ if(!fbUser||typeof firebase==='undefined') return;
+ for(const w of works) for(const s of (Array.isArray(w.shares)?w.shares:[])){
+  const r=buildShareData(w,s); if(!r||r.empty) continue;
+  const {ev,...data}=r; if(shareLast[s.id]===shareCmp(data)) continue;
+  try{await writeShare(s.id,data);}catch(e){console.error(e);}
+ }
+}
+async function copyExport(){
+ const el=document.getElementById('exLink'); if(!el.value) return;
+ const link=await ensureShortLink(); if(link) el.value=link;
+ const fallback=()=>{el.focus();el.select();toast('링크를 선택해 두었어요. Ctrl+C로 복사하세요');};
+ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(()=>toast('링크를 복사했어요. 작가님께 붙여넣어 보내세요')).catch(fallback);
+ else fallback();
+}
+async function previewExport(){
+ if(!document.getElementById('exLink').value) return;
+ const w=window.open('about:blank','_blank');
+ const link=await ensureShortLink(); document.getElementById('exLink').value=link;
+ if(w) w.location.href=link; else window.open(link,'_blank');
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+render();
+</script>
+
+<script>
+/* ================= 구글 로그인 + Firebase 동기화 =================
+   ▼ 여기에 firebaseConfig를 넣어두면 어느 컴퓨터에서 열어도 설정 입력 없이 바로 로그인할 수 있습니다.
+   (비워두면 화면의 '☁ 동기화 설정' 버튼으로 컴퓨터마다 붙여넣을 수 있습니다) */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA_W6zLhHmplxu5rkaTFMGRNdM7GLPnSEA",
+  authDomain: "webtoon-pd-calendar.firebaseapp.com",
+  projectId: "webtoon-pd-calendar",
+  storageBucket: "webtoon-pd-calendar.firebasestorage.app",
+  messagingSenderId: "145822699450",
+  appId: "1:145822699450:web:9f1337410d948d51aa9783"
+};
+const LOCAL_ONLY = false; // 다운로드한 파일 버전에서는 true (로그인 없이 이 컴퓨터에만 저장)
+const ONLINE_URL = 'https://yuhyojin-afk.github.io/webtoon-pd-calendar/';
+
+const CFG_KEY='workCalendarFirebaseCfgV1';
+const FB_VER='10.12.2';
+const CLIENT_ID=Math.random().toString(36).slice(2);
+let fbUser=null, fbDoc=null, fbUnsub=null, pushTimer=null, cloudReady=false, syncState='off';
+// 동기화 기록: 이 컴퓨터에서 아직 클라우드에 안 올라간 수정이 있는지(dirty), 마지막으로 맞춘 클라우드 시각(syncedAt)
+const META_KEY='workCalendarSyncMetaV1';
+let syncMeta=(()=>{try{return JSON.parse(localStorage.getItem(META_KEY))||{};}catch(e){return {};}})();
+let editSeq=0;
+function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(syncMeta));}catch(e){}}
+function markLocalEdit(){syncMeta.dirty=true;syncMeta.localAt=Date.now();editSeq++;saveMeta();}
+function markSynced(at){syncMeta.dirty=false;if(at)syncMeta.syncedAt=at;editSeq++;saveMeta();}
+function fmtTime(t){if(!t)return '알 수 없음';const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+function toast(msg){let t=document.getElementById('syncToast');if(!t){t=document.createElement('div');t.id='syncToast';t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:opacity .3s';document.body.appendChild(t);}t.textContent=msg;t.style.opacity='1';clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity='0';},3500);}
+
+function getCfg(){
+ if(FIREBASE_CONFIG) return FIREBASE_CONFIG;
+ try{return JSON.parse(localStorage.getItem(CFG_KEY)||'null');}catch(e){return null;}
+}
+function parseCfgText(t){
+ const m=t.match(/\{[\s\S]*\}/); if(!m) return null;
+ let body=m[0];
+ try{return JSON.parse(body);}catch(e){}
+ // JS 객체 표기(따옴표 없는 키, 작은따옴표, 끝 쉼표)를 JSON으로 변환
+ body=body.replace(/\/\/.*$/gm,'').replace(/'/g,'"').replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,'$1"$2":').replace(/,\s*}/g,'}');
+ try{return JSON.parse(body);}catch(e){return null;}
+}
+function openCfg(){
+ const c=getCfg();
+ document.getElementById('cfgText').value=c?JSON.stringify(c,null,2):'';
+ document.getElementById('cfgClearBtn').style.display=(c&&!FIREBASE_CONFIG)?'':'none';
+ document.getElementById('cfgModal').classList.add('show');
+}
+function closeCfg(){document.getElementById('cfgModal').classList.remove('show');}
+function saveCfg(){
+ const c=parseCfgText(document.getElementById('cfgText').value);
+ if(!c||!c.apiKey||!c.authDomain||!c.projectId){alert('firebaseConfig를 인식하지 못했어요. apiKey, authDomain, projectId가 포함되어 있는지 확인해주세요.');return;}
+ localStorage.setItem(CFG_KEY,JSON.stringify(c));
+ closeCfg(); location.reload();
+}
+function clearCfg(){
+ if(!confirm('이 컴퓨터의 동기화 설정을 지울까요? (캘린더 데이터는 지워지지 않습니다)'))return;
+ localStorage.removeItem(CFG_KEY); location.reload();
+}
+
+function snapshotData(){
+ return {works,overrides,completed,notes,dateNotes,events,slack:slackCfg};
+}
+function replaceObj(target,src){Object.keys(target).forEach(k=>delete target[k]);Object.assign(target,src||{});}
+function applyData(d,at){
+ works=(d.works||[]).map(normWork);
+ replaceObj(overrides,d.overrides);replaceObj(completed,d.completed);replaceObj(notes,d.notes);replaceObj(dateNotes,d.dateNotes);
+ if(d.slack) replaceObj(slackCfg,d.slack); localStorage.setItem('workCalendarSlackV1',JSON.stringify(slackCfg)); renderSlackBtn();
+ if(d.events) replaceObj(events,d.events); // 예전 버전에서 저장한 데이터엔 events가 없으므로 그때는 지금 일정을 유지
+ localStorage.setItem('workCalendarEventsV1',JSON.stringify(events));
+ // 로컬에도 저장(클라우드로 다시 올리지는 않음)
+ localStorage.setItem(KEY,JSON.stringify(works));
+ localStorage.setItem('workCalendarOverridesV1',JSON.stringify(overrides));
+ localStorage.setItem('workCalendarCompletedV1',JSON.stringify(completed));
+ localStorage.setItem('workCalendarNotesV1',JSON.stringify(notes));
+ localStorage.setItem('workCalendarDateNotesV1',JSON.stringify(dateNotes));
+ markSynced(at);
+ // 메모 입력 중이면 커서가 튀지 않도록 메모 패널은 다시 그리지 않음
+ const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#notes');
+ if(typing){renderWorksAndCalendarOnly();}else render();
+}
+function renderWorksAndCalendarOnly(){const rn=renderNotes;renderNotes=function(){};try{render();}finally{renderNotes=rn;}}
+function hasData(d){return !!(d&&((d.works||[]).length||Object.keys(d.overrides||{}).length||Object.keys(d.notes||{}).length||Object.keys(d.dateNotes||{}).length||Object.keys(d.events||{}).length));}
+function hasLocalData(){return hasData(snapshotData());}
+// 저장 형태(새로 생긴 항목, 기본값 등) 차이는 무시하고 실제 내용만 비교
+function stableStr(x){if(Array.isArray(x))return '['+x.map(stableStr).join(',')+']';if(x&&typeof x==='object')return '{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stableStr(x[k])).join(',')+'}';return JSON.stringify(x===undefined?null:x);}
+function normData(d){return stableStr({works:(d.works||[]).map(normWork),overrides:d.overrides||{},completed:d.completed||{},notes:d.notes||{},dateNotes:d.dateNotes||{},events:d.events||{}});}
+
+function cloudPush(){
+ markLocalEdit(); scheduleShareSync();
+ if(!cloudReady||!fbDoc) return;
+ setSync('saving');
+ clearTimeout(pushTimer);
+ pushTimer=setTimeout(()=>{
+  const seq=editSeq, at=Date.now();
+  fbDoc.set({data:JSON.stringify(snapshotData()),updatedAt:at,clientId:CLIENT_ID})
+   .then(()=>{syncMeta.syncedAt=at;if(seq===editSeq)syncMeta.dirty=false;saveMeta();setSync('ok');})
+   .catch(e=>{console.error(e);setSync('error',e.message);});
+ },700);
+}
+
+function setSync(st,msg){syncState=st;renderSync(msg);}
+function renderSync(msg){
+ const el=document.getElementById('syncArea'); if(!el) return;
+ if(LOCAL_ONLY){el.innerHTML=`<span title="이 파일은 로그인 없이 이 컴퓨터 브라우저에만 저장됩니다">💾 이 컴퓨터에만 저장</span><a class="syncBtn" style="text-decoration:none;color:#1967d2" href="${ONLINE_URL}" target="_blank" rel="noopener">☁ 온라인 버전(구글 동기화)</a>`;return;}
+ const cfg=getCfg();
+ if(!cfg){el.innerHTML=`<button class="syncBtn" onclick="openCfg()">☁ 동기화 설정</button>`;return;}
+ if(syncState==='loading'){el.innerHTML='☁ 연결 중…';return;}
+ if(syncState==='nofile'){el.innerHTML=`<span style="color:#c5221f" title="구글 로그인은 웹 주소(https://)로 연 페이지에서만 동작합니다">⚠ 파일로 열면 로그인 불가 · 웹 주소로 열어주세요</span> <button class="syncBtn" onclick="openCfg()">⚙</button>`;return;}
+ if(!fbUser){el.innerHTML=`<button class="syncBtn" onclick="googleLogin()">G 구글 로그인</button><button class="syncBtn" onclick="openCfg()" title="동기화 설정">⚙</button>${msg?`<span style="color:#c5221f">${esc(msg)}</span>`:''}`;return;}
+ const dot={ok:'#1e8e3e',saving:'#f9ab00',error:'#d93025'}[syncState]||'#9aa0a6';
+ const label={ok:'동기화됨',saving:'저장 중…',error:'동기화 오류'}[syncState]||'';
+ el.innerHTML=`<span title="${esc(msg||'')}"><span class="syncDot" style="background:${dot}"></span>${label}</span><span style="color:#202124">${esc(fbUser.email||fbUser.displayName||'')}</span><button class="syncBtn" onclick="googleLogout()">로그아웃</button>`;
+}
+
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('스크립트 로드 실패: '+src));document.head.appendChild(s);});}
+
+async function initCloud(){
+ if(LOCAL_ONLY){renderSync();return;}
+ const cfg=getCfg();
+ if(!cfg){renderSync();return;}
+ if(location.protocol==='file:'){setSync('nofile');return;}
+ setSync('loading');
+ try{
+  for(const m of ['app','auth','firestore']) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}-compat.js`);
+  if(!firebase.apps.length) firebase.initializeApp(cfg);
+  firebase.auth().onAuthStateChanged(onAuth);
+ }catch(e){console.error(e);setSync('error');renderSync(e.message);}
+}
+function googleLogin(){
+ const p=new firebase.auth.GoogleAuthProvider();
+ p.setCustomParameters({prompt:'select_account'});
+ firebase.auth().signInWithPopup(p).catch(e=>{
+  console.error(e);
+  const m=e.code==='auth/unauthorized-domain'?'이 주소가 Firebase 승인된 도메인에 없습니다':e.code==='auth/popup-blocked'?'팝업이 차단됐어요. 팝업을 허용해주세요':(e.message||'로그인 실패');
+  syncState='off';renderSync(m);
+ });
+}
+function googleLogout(){
+ if(!confirm('로그아웃할까요? (이 컴퓨터의 데이터는 그대로 남습니다)'))return;
+ firebase.auth().signOut();
+}
+async function onAuth(user){
+ if(fbUnsub){fbUnsub();fbUnsub=null;}
+ cloudReady=false; fbUser=user; fbDoc=null;
+ if(!user){syncState='off';renderSync();return;}
+ setSync('saving');
+ fbDoc=firebase.firestore().collection('calendars').doc(user.uid);
+ try{
+  const snap=await fbDoc.get();
+  if(snap.exists&&snap.data().data){
+   const remote=JSON.parse(snap.data().data);
+   const cloudAt=snap.data().updatedAt||0;
+   const useCloud=()=>{applyData(remote,cloudAt);cloudReady=true;setSync('ok');};
+   const useLocal=()=>{cloudReady=true;cloudPush();};
+   if(normData(remote)===normData(snapshotData())){
+    markSynced(cloudAt); cloudReady=true; setSync('ok');       // 내용이 같으면 조용히 넘어감
+   }else if(!hasData(remote)){
+    useLocal();                                                 // 클라우드가 비어 있으면 이 컴퓨터 내용 올림
+   }else if(!hasLocalData()||!syncMeta.dirty){
+    useCloud();                                                 // 이 컴퓨터에서 안 고쳤으면 클라우드 최신본 자동으로 불러옴
+    if(hasLocalData()) toast(`☁ 다른 곳에서 고친 최신 내용을 불러왔어요 (${fmtTime(cloudAt)})`);
+   }else if(cloudAt<=(syncMeta.syncedAt||0)){
+    useLocal();                                                 // 이 컴퓨터만 고쳤으면 자동으로 올림
+    toast('☁ 이 컴퓨터에서 고친 내용을 클라우드에 올렸어요');
+   }else{
+    // 양쪽 다 고쳤을 때만 물어봄
+    const cloudNewer=cloudAt>=(syncMeta.localAt||0);
+    const ok=confirm(`이 컴퓨터와 클라우드에서 각각 고친 내용이 있어요.\n\n· 클라우드: ${fmtTime(cloudAt)} 수정${cloudNewer?' (더 최근)':''}\n· 이 컴퓨터: ${fmtTime(syncMeta.localAt)} 수정${cloudNewer?'':' (더 최근)'}\n\n[확인] 클라우드 내용 불러오기 (이 컴퓨터 내용은 덮어씀)\n[취소] 이 컴퓨터 내용 올리기 (클라우드 내용은 덮어씀)`);
+    if(ok) useCloud(); else useLocal();
+   }
+  }else{
+   cloudReady=true; cloudPush(); // 처음 로그인: 이 컴퓨터 데이터를 클라우드로 업로드
+  }
+  // 다른 컴퓨터에서 바꾼 내용 실시간 반영
+  fbUnsub=fbDoc.onSnapshot(doc=>{
+   if(!doc.exists||doc.metadata.hasPendingWrites) return;
+   const d=doc.data(); if(!d||d.clientId===CLIENT_ID||!d.data) return;
+   applyData(JSON.parse(d.data),d.updatedAt); setSync('ok');
+  },e=>{console.error(e);setSync('error',e.message);});
+ }catch(e){
+  console.error(e);
+  setSync('error',e.code==='permission-denied'?'Firestore 보안 규칙을 확인해주세요':e.message);
+ }
+}
+initCloud();
+</script>
+</body>
+</html>
