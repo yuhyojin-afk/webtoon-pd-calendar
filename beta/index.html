@@ -35,6 +35,10 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 .tlF label{display:block;font-size:11px;color:#5f6368;margin-bottom:4px;font-weight:600}
 .tlF input,.tlF select{width:100%;border:1px solid #dadce0;border-radius:6px;padding:7px 8px;font:inherit;font-size:13px;background:#fff}
 .tlF .hint{font-size:11px;color:#1967d2;margin-top:3px}
+.tlStat{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.tlStat .sb{flex:1;min-width:220px;background:#fff;border:1px solid #dadce0;border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.6}
+.tlStat .h{font-size:11px;color:#5f6368;font-weight:700;margin-bottom:2px;display:flex;align-items:center;gap:6px}.tlStat .h button{margin-left:auto;border:0;background:transparent;color:#5f6368;cursor:pointer;font-size:12px;border-radius:4px;padding:0 4px}.tlStat .h button:hover{background:#f1f3f4}
+.tlStat .sub{font-size:11.5px;color:#5f6368}
 .tlMemo{width:100%;margin-top:10px;min-height:90px;resize:vertical;border:1px solid #dadce0;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;line-height:1.55;background:#fff}
 .tlFoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#9aa0a6}
 .tlDel{border:0;background:transparent;color:#c5221f;font:inherit;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px}.tlDel:hover{background:#fce8e6}
@@ -1084,10 +1088,42 @@ function renderTitles(){
    <div class="tlF"><label>연재처 (플랫폼)</label><input value="${esc(t.platform||'')}" placeholder="예: 네이버웹툰, 카카오페이지, 리디" onchange="tlSet('${t.id}','platform',this.value.trim())"></div>
    <div class="tlF"><label>작가</label><input value="${esc(t.writers||'')}" placeholder="예: 용현(글) · 누하(그림)" onchange="tlSet('${t.id}','writers',this.value.trim())"></div>
   </div>
+  <div class="tlStat" id="tlStat">${tlStatHTML(t)}</div>
   <textarea class="tlMemo" placeholder="메모를 자유롭게 적어두세요 (자동 저장)" oninput="tlMemo('${t.id}',this.value)">${esc(t.memo||'')}</textarea>
   <div class="tlFoot"><span>캘린더 연결: <select style="font:inherit;font-size:11px;border:1px solid #dadce0;border-radius:4px" onchange="tlSet('${t.id}','calWorkId',this.value||null)"><option value="">자동${w&&!t.calWorkId?` (${esc(w.name)})`:''}</option><option value="none" ${t.calWorkId==='none'?'selected':''}>연결 안 함</option>${works.map(x=>`<option value="${x.id}" ${String(t.calWorkId)===String(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span><button class="tlDel" onclick="tlDelete('${t.id}')">작품 삭제</button></div>
  </div>`;
 }
+// 작품별 현재 입고(최초원고, 시트 기준) · 마감(최종원고, 캘린더 체크) 회차
+var tlSheetInfo={};
+function tlStatHTML(t){
+ const w=tlCalWork(t);
+ let a;
+ if(!intakeCfg.url||!intakeCfg.token) a='<span class="sub">시트 연결 전이에요 (원고 입고 ⚙ 연결)</span>';
+ else{const info=tlSheetInfo[t.title];
+  if(!info){setTimeout(()=>tlLoadSheet(t.title),0);a='<span class="sub">시트에서 불러오는 중…</span>';}
+  else if(info.loading) a='<span class="sub">시트에서 불러오는 중…</span>';
+  else if(info.error) a=`<span class="sub" style="color:#c5221f">${esc(info.error)}</span>`;
+  else{const ks=Object.keys(info.kinds).filter(k=>info.kinds[k].last>0);
+   a=ks.length?ks.map(k=>`${ks.length>1||k!=='글/그림'?`<span class="sub">${esc(k)}</span> `:''}<b>${info.kinds[k].last}화</b>까지`).join(' · '):'<span class="sub">아직 입고 기록이 없어요</span>';}
+ }
+ let b;
+ if(!w) b='<span class="sub">마감 캘린더에 연결된 작품이 없어요</span>';
+ else{let maxDone=0,next=null;
+  const lim=new Date();lim.setDate(lim.getDate()+120);const L=[];
+  for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)break;if(s.deadline>lim)break;L.push(s);if(completed[w.id+'_'+s.ep])maxDone=Math.max(maxDone,s.ep);}
+  const ns=L.find(s=>s.ep>maxDone&&!completed[w.id+'_'+s.ep]); if(ns) next={ep:ns.ep,k:overrides[w.id+'_'+ns.ep]||key(ns.deadline)};
+  b=(maxDone?`<b>${maxDone}화</b>까지 마감 체크`:'<span class="sub">아직 마감 체크한 회차가 없어요</span>')+(next?`<br><span class="sub">다음 마감 ${next.ep}화 · ${fmtMD(next.k)}</span>`:'');
+ }
+ return `<div class="sb"><div class="h">📥 입고된 원고 <span style="font-weight:400">(최초원고 · 시트)</span>${intakeCfg.url?`<button onclick="tlLoadSheet('${esc(t.title).replace(/'/g,"\\'")}')" title="시트에서 다시 불러오기">↻</button>`:''}</div>${a}</div><div class="sb"><div class="h">✅ 마감된 회차 <span style="font-weight:400">(최종원고 · 캘린더)</span></div>${b}</div>`;
+}
+async function tlLoadSheet(title){
+ tlSheetInfo[title]={loading:true}; tlStatRefresh(title);
+ try{const r=await inCall('check',{items:[{title}]}), c=r.ok&&r.items&&r.items[0];
+  tlSheetInfo[title]=c&&c.found?{kinds:c.kinds}:{error:r.ok?'시트 리스트에서 작품을 못 찾았어요':(r.error||'오류')};}
+ catch(e){tlSheetInfo[title]={error:'시트 연결 실패: '+String(e.message||e)};}
+ tlStatRefresh(title);
+}
+function tlStatRefresh(title){const t=tlOpen&&titles[tlOpen],el=document.getElementById('tlStat');if(t&&el&&t.title===title)el.innerHTML=tlStatHTML(t);}
 function tlToggle(id){tlOpen=tlOpen===id?null:id;const det=document.getElementById('tlDetail');det.dataset.id='';renderTitles();}
 function tlSet(id,k,v){const t=titles[id];if(!t)return;t[k]=v;saveTitles();document.getElementById('tlDetail').dataset.id='';if(document.activeElement)document.activeElement.blur();renderTitles();}
 var tlMemoTimer=null;
@@ -1220,7 +1256,7 @@ async function inRecord(id){
  const st=v=>v==='ok'?'<span class="ok">✅</span>':v==='dup'?'이미 있음':v==='skip'?'—':v==='excluded'?'제외':v==='no-token'?'<span class="warn">노션 연결 필요</span>':'<span class="warn">❌ '+esc(String(v).replace(/^error:\s*/,''))+'</span>';
  chatAdd('bot',r.results.map(x=>`<div class="it"><b>${esc(x.title)}</b> ${inRanges(x.eps)}화 (${x.kind})\n시트 ${st(x.sheet)}${x.dup&&x.dup.length&&x.sheet!=='dup'?` <span class="mut">(${inRanges(x.dup)}화는 이미 있어서 건너뜀)</span>`:''} · 노션 ${st(x.notion)} · 메일 ${st(x.mail)}${x.subject?`\n<span class="mut">✉ ${esc(x.subject)}</span>`:''}</div>`).join(''));
  r.results.forEach(x=>{if(x.sheet==='ok'||x.sheet==='dup'||x.notion==='ok')x.eps.forEach(ep=>{intakes[x.title+'|'+x.kind+'|'+ep]={title:x.title,kind:x.kind,ep,date:x.date,at:Date.now()};});});
- saveIntakes(); if(stSheet) delete stSheet[String(items[0]&&items[0].date).slice(0,7)];
+ saveIntakes(); tlSheetInfo={}; if(stSheet) delete stSheet[String(items[0]&&items[0].date).slice(0,7)];
 }
 async function inSetup(){
  const u=prompt('① Apps Script 웹 앱 주소(…/exec)를 붙여넣어 주세요',intakeCfg.url||''); if(u===null) return;
