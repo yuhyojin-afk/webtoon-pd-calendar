@@ -168,7 +168,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
   <span id="stStatus" style="font-size:12px;color:#5f6368;margin-left:6px"></span>
   <button class="stBtn" style="margin-left:auto" onclick="stLoad(true)">↻ 시트 다시 불러오기</button><button class="stBtn" onclick="stCopy()">표 복사 (시트에 붙여넣기)</button></div>
  <div id="stBody"></div>
- <div class="stNote"><b>최초원고</b> = 작가님께 받은 원고 (원고 입고 현황 시트 기준 · 원고료 정산용)<br><b>최종원고</b> = 마감 캘린더에서 마감 체크한 회차 (제휴운영팀 전달)<br><b>연재</b> = 캘린더 연재일 기준 · 흐린 회차는 아직 연재 전</div>
+ <div class="stNote"><b>최초원고</b> = 작가님께 받은 원고 (원고 입고 현황 시트 기준 · 원고료 정산용)</div>
 </div></section>
 <div id="calView" class="calView" style="display:none">
 <div class="top">
@@ -1178,7 +1178,7 @@ function stData(){
   }});
  const firsts=S.rows?S.rows:Object.values(intakes).filter(x=>String(x.date).startsWith(stMonth));
  firsts.forEach(x=>{const e=g(x.title);(e.first[x.kind]=e.first[x.kind]||[]).push(+x.ep);});
- return G.filter(e=>Object.keys(e.first).length||e.final.length||e.rel.length).sort((a,b)=>a.title<b.title?-1:1);
+ return G.filter(e=>Object.keys(e.first).length||e.color).sort((a,b)=>a.title<b.title?-1:1);
 }
 function renderSettle(){
  const box=document.getElementById('stBody'); if(!box) return;
@@ -1188,17 +1188,16 @@ function renderSettle(){
  stat.innerHTML=!intakeCfg.url?'<span style="color:#c5221f">시트 연결 전 — 채팅으로 기록한 최초원고만 보여요 (오늘 할 일 탭 ⚙ 연결)</span>':S&&S.loading?'시트에서 불러오는 중…':S&&S.error?'<span style="color:#c5221f">시트 불러오기 실패: '+esc(S.error)+'</span>':'최초원고는 원고 입고 현황 시트 기준';
  const G=stData(); let tf=0,tl=0,tr=0;
  if(!G.length){box.innerHTML='<div class="tdEmpty" style="background:#fff;border:1px solid #dadce0;border-radius:10px;padding:20px">이 달에는 기록이 없어요.</div>';return;}
- box.innerHTML=`<table class="st"><thead><tr><th style="width:24%">작품</th><th>최초원고 <span style="font-weight:400">(작가 → PD)</span></th><th>최종원고 <span style="font-weight:400">(마감 체크)</span></th><th>연재</th></tr></thead><tbody>${G.map(e=>{
+ box.innerHTML=`<table class="st"><thead><tr><th style="width:34%">작품</th><th>최초원고 <span style="font-weight:400">(작가 → PD)</span></th></tr></thead><tbody>${G.map(e=>{
   const fk=Object.keys(e.first), fc=fk.reduce((n,k)=>n+new Set(e.first[k]).size,0), rc=e.rel.filter(x=>!x.fut).length; tf+=fc;tl+=e.final.length;tr+=rc;
   return `<tr><td><div class="wn">${e.color?`<i style="background:${e.color}"></i>`:''}${esc(e.title)}</div></td>
   <td>${fk.length?fk.map(k=>`${fk.length>1||k!=='글/그림'?`<span class="kd">${esc(k)}</span>`:''}${inRanges(e.first[k])}화`).join('<br>')+`<span class="cnt">${fc}</span>`:'<span class="fut">—</span>'}</td>
-  <td>${e.final.length?inRanges(e.final.map(x=>x.ep))+`화<span class="cnt">${e.final.length}</span>`:'<span class="fut">—</span>'}</td>
-  <td>${e.rel.length?e.rel.map(x=>`<span class="${x.fut?'fut':''}" title="${x.date}">${x.ep}화</span>`).join(', ')+`<span class="cnt">${rc}</span>`:'<span class="fut">—</span>'}</td></tr>`;}).join('')}</tbody>
-  <tfoot><tr><td>합계</td><td>${tf}편</td><td>${tl}편</td><td>${tr}편 연재됨</td></tr></tfoot></table>`;
+</tr>`;}).join('')}</tbody>
+  <tfoot><tr><td>합계</td><td>${tf}편</td></tr></tfoot></table>`;
 }
 function stCopy(){
- const G=stData(); const rows=[['작품','최초원고','최초원고 편수','최종원고','최종원고 편수','연재 회차','연재 편수']];
- G.forEach(e=>{const fk=Object.keys(e.first);rows.push([e.title,fk.map(k=>(fk.length>1||k!=='글/그림'?k+' ':'')+inRanges(e.first[k])+'화').join(' / '),fk.reduce((n,k)=>n+new Set(e.first[k]).size,0),e.final.length?inRanges(e.final.map(x=>x.ep))+'화':'',e.final.length,e.rel.length?inRanges(e.rel.map(x=>x.ep))+'화':'',e.rel.filter(x=>!x.fut).length]);});
+ const G=stData(); const rows=[['작품','최초원고','최초원고 편수']];
+ G.forEach(e=>{const fk=Object.keys(e.first);rows.push([e.title,fk.map(k=>(fk.length>1||k!=='글/그림'?k+' ':'')+inRanges(e.first[k])+'화').join(' / '),fk.reduce((n,k)=>n+new Set(e.first[k]).size,0)]);});
  const tsv=rows.map(r=>r.join('\t')).join('\n');
  (navigator.clipboard?navigator.clipboard.writeText(tsv):Promise.reject()).then(()=>toast('표를 복사했어요 — 시트에 붙여넣으면 칸이 나뉘어 들어가요')).catch(()=>{prompt('아래 내용을 복사해 주세요',tsv);});
 }
