@@ -51,9 +51,14 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 .calView{flex:1;display:flex;flex-direction:column;min-height:0}
 .todoView{flex:1;display:flex;min-height:0;background:#fafafa}
 .homeMain{flex:1;min-width:0;overflow:auto;padding:20px 26px 60px}.homeInner{max-width:1000px;margin:0 auto}
-.homeSide{width:380px;flex:none;border-left:1px solid #dadce0;background:#fff;display:flex;flex-direction:column;min-height:0}
+.homeSide{width:380px;flex:none;background:#fff;display:flex;flex-direction:column;min-height:0}
 .sdHead{font-size:13px;font-weight:700;padding:12px 14px 6px;display:flex;align-items:center;gap:6px}.sdHead .n{font-weight:400;color:#5f6368}
-.sdDue{max-height:42%;overflow:auto;padding:0 10px 10px;border-bottom:1px solid #dadce0}
+.sdDue{height:38%;flex:none;overflow:auto;padding:0 10px 10px}
+.sdSplit{height:8px;flex:none;cursor:row-resize;background:#f8f9fa;border-top:1px solid #dadce0;border-bottom:1px solid #dadce0;position:relative;touch-action:none}
+.sdSplit::after{content:'';position:absolute;left:50%;top:2px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:#bdc1c6}
+.vSplit{width:7px;flex:none;cursor:col-resize;border-left:1px solid #dadce0;background:#fff;position:relative;touch-action:none}
+.vSplit::after{content:'';position:absolute;top:50%;left:2px;height:36px;width:3px;margin-top:-18px;border-radius:2px;background:#bdc1c6}
+.sdSplit:hover,.vSplit:hover,.sdSplit.drag,.vSplit.drag{background:#e8f0fe}
 .sdDay{font-size:11px;font-weight:700;color:#5f6368;margin:8px 4px 3px}.sdDay.over{color:#c5221f}.sdDay.today{color:#1967d2}
 .sdRow{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:7px;font-size:12.5px}.sdRow:hover{background:#f1f3f4}
 .sdRow .dot{width:9px;height:9px;border-radius:50%;flex:none}.sdRow .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sdRow .au{font-size:10.5px;color:#b45309;border:1px dashed #e8710a;border-radius:4px;padding:0 3px;flex:none}
@@ -153,9 +158,11 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
  </div>
  <div id="tdList"></div>
 </div></div>
-<aside class="homeSide">
+<div class="vSplit" id="vSplit" title="드래그해서 폭 조절 (더블클릭하면 원래대로)"></div>
+<aside class="homeSide" id="homeSide">
  <div class="sdHead">📅 캘린더 마감 <span class="n" id="sdCnt"></span><span class="n" style="margin-left:auto;font-size:11px">오늘부터 7일</span></div>
  <div class="sdDue" id="sdDue"></div>
+ <div class="sdSplit" id="sdSplit" title="드래그해서 높이 조절 (더블클릭하면 원래대로)"></div>
  <div class="chat">
   <div class="sdHead">📥 원고 입고 <span class="n">채팅으로 기록</span><button class="chatGear" onclick="inSetup()" title="시트·노션·메일 연결 설정">⚙ 연결</button></div>
   <div class="chatLog" id="chatLog"></div>
@@ -1032,6 +1039,19 @@ function tlDelete(id){const t=titles[id];if(!t||!confirm(`'${t.title}'을(를) �
 // ===== 오른쪽 위: 캘린더 마감 (오늘부터 7일 + 지난 2주 동안 체크 안 한 것) =====
 var doneAt=(()=>{try{return JSON.parse(localStorage.getItem('workCalendarDoneAtV1'))||{};}catch(e){return {};}})();
 function saveDoneAt(){localStorage.setItem('workCalendarDoneAtV1',JSON.stringify(doneAt));}
+// 구역 나누는 선 드래그 (위치는 이 기기에 기억)
+function deskSplitInit(){
+ const due=document.getElementById('sdDue'), side=document.getElementById('homeSide'), hs=document.getElementById('sdSplit'), vs=document.getElementById('vSplit'); if(!hs||!vs) return;
+ const h=+localStorage.getItem('deskDueH'), w=+localStorage.getItem('deskSideW');
+ if(h) due.style.height=h+'px'; if(w) side.style.width=w+'px';
+ const drag=(el,move,done)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');document.body.style.userSelect='none';
+   const mv=ev=>move(ev), up=()=>{el.classList.remove('drag');document.body.style.userSelect='';el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);done();};
+   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});};
+ drag(hs,e=>{const top=due.getBoundingClientRect().top, max=side.getBoundingClientRect().height-160;due.style.height=Math.max(50,Math.min(max,e.clientY-top))+'px';},()=>localStorage.setItem('deskDueH',parseInt(due.style.height)));
+ drag(vs,e=>{const right=side.getBoundingClientRect().right;side.style.width=Math.max(280,Math.min(window.innerWidth-520,right-e.clientX))+'px';},()=>localStorage.setItem('deskSideW',parseInt(side.style.width)));
+ hs.addEventListener('dblclick',()=>{due.style.height='';localStorage.removeItem('deskDueH');});
+ vs.addEventListener('dblclick',()=>{side.style.width='';localStorage.removeItem('deskSideW');});
+}
 function fmtMD(k){const d=dateOnly(k);return `${d.getMonth()+1}/${d.getDate()}(${DOW_KR[d.getDay()]})`;}
 function renderSideDue(){
  const box=document.getElementById('sdDue'); if(!box) return;
@@ -1057,7 +1077,7 @@ function inFindWork(text){
  const t=text.replace(/\s/g,'').toLowerCase(); let best=null,len=0; const c=[];
  works.forEach(w=>{const full=w.fullTitle||w.name;[w.name,w.fullTitle].filter(Boolean).forEach(k=>c.push([k,full]));const f=(w.fullTitle||'').split(/\s+/)[0];if(f&&f.length>=3)c.push([f,full]);});
  Object.values(titles||{}).forEach(x=>c.push([x.title,x.title]));
- c.forEach(([k,full])=>{const kk=k.replace(/\s/g,'').toLowerCase();if(kk.length>len&&t.includes(kk)){best={key:k,title:full};len=kk.length;}});
+ c.forEach(([k,full])=>{const kk=k.replace(/\s/g,'').toLowerCase();for(let L=kk.length;L>=Math.min(2,kk.length);L--){if(L<=len)break;const pre=kk.slice(0,L);if(t.includes(pre)){best={key:pre,title:full};len=L;break;}}});
  return best;
 }
 function inDate(text){
@@ -1816,7 +1836,7 @@ async function onAuth(user){
  }
 }
 initCloud();
-showTab('todo'); tdPreview();
+showTab('todo'); tdPreview(); deskSplitInit();
 </script>
 </body>
 </html>
