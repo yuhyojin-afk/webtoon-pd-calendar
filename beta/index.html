@@ -17,14 +17,14 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 .tab:hover{background:#f1f3f4}.tab.on{color:#1967d2;border-bottom-color:#1a73e8}
 .tabCnt{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#fce8e6;color:#c5221f;font-size:11px;line-height:18px;margin-left:4px}.tabCnt:empty{display:none}
 .brand{font-size:17px;font-weight:700;padding:8px 18px 0 4px;align-self:center;white-space:nowrap}.betaB{font-size:10px;font-weight:700;color:#fff;background:#e8710a;border-radius:6px;padding:2px 6px;vertical-align:2px}
-.tlBox{background:#fff;border:1px solid #dadce0;border-radius:12px;padding:14px 16px;margin-bottom:22px}
-.tlHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tlHead h2{margin:0;font-size:18px}.tlHead .sub{font-size:12px;color:#5f6368}
-.tlAdd{margin-left:auto;border:1px solid #dadce0;background:#fff;border-radius:16px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer;color:#3c4043}.tlAdd:hover{background:#f1f3f4}
-.tlGroups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.tlGroup{background:#f8f9fa;border-radius:10px;padding:9px 10px;min-height:56px}
-.tlGTitle{font-size:12px;font-weight:700;margin-bottom:7px;display:flex;gap:5px;align-items:center}.tlGTitle .n{font-weight:400;color:#5f6368}
-.tlChips{display:flex;flex-wrap:wrap;gap:5px}
-.tlChip{border:1px solid #dadce0;background:#fff;border-radius:14px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#202124;display:inline-flex;align-items:center;gap:5px;max-width:100%}
+.tlBox{background:#fff;border:1px solid #dadce0;border-radius:12px;padding:9px 12px;margin-bottom:14px}
+.tlHead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.tlHead h2{margin:0;font-size:15px}.tlHead .sub{font-size:12px;color:#5f6368}
+.tlAdd{margin-left:auto;border:1px solid #dadce0;background:#fff;border-radius:16px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;color:#3c4043}.tlAdd:hover{background:#f1f3f4}
+.tlGroups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tlGroup{background:#f8f9fa;border-radius:8px;padding:6px 8px}
+.tlGTitle{font-size:11.5px;font-weight:700;margin-bottom:4px;display:flex;gap:5px;align-items:center}.tlGTitle .n{font-weight:400;color:#5f6368}
+.tlChips{display:flex;flex-wrap:wrap;gap:4px}
+.tlChip{border:1px solid #dadce0;background:#fff;border-radius:12px;padding:2px 8px;font:inherit;font-size:12px;line-height:1.5;cursor:pointer;color:#202124;display:inline-flex;align-items:center;gap:5px;max-width:100%}
 .tlChip:hover{border-color:#1a73e8}.tlChip.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
 .tlChip .d{width:8px;height:8px;border-radius:50%;flex:none}.tlChip .m{font-size:10px;opacity:.6}
 .tlDetail{margin-top:12px;border:1px solid #d2e3fc;background:#f8fbff;border-radius:10px;padding:14px 16px}
@@ -40,11 +40,11 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 .tlDel{border:0;background:transparent;color:#c5221f;font:inherit;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px}.tlDel:hover{background:#fce8e6}
 .calView{flex:1;display:flex;flex-direction:column;min-height:0}
 .todoView{flex:1;overflow:auto;padding:22px 28px 60px;background:#fafafa}
-.tdHead h2{margin:0;font-size:22px}.tdSub{font-size:13px;color:#5f6368;margin-top:4px}
-.tdInputBox{margin:16px 0 12px;background:#fff;border:1px solid #dadce0;border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tdHead h2{margin:0;font-size:20px}.tdSub{font-size:13px;color:#5f6368;margin-top:4px}
+.tdInputBox{margin:12px 0 10px;background:#fff;border:1px solid #dadce0;border-radius:10px;padding:7px 12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .tdInputBox:focus-within{border-color:#1a73e8;box-shadow:0 0 0 3px #e8f0fe}
-#tdInput{width:100%;border:0;outline:none;resize:vertical;font:inherit;font-size:15px;line-height:1.5;min-height:44px}
-.tdPrev{font-size:12px;color:#5f6368;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:18px}
+#tdInput{width:100%;border:0;outline:none;resize:none;font:inherit;font-size:14px;line-height:1.5;height:22px;max-height:160px;overflow:auto;display:block}
+.tdPrev{font-size:11px;color:#5f6368;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:18px}
 .tdFilters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 14px}
 .tdTypes{display:flex;gap:6px;flex-wrap:wrap}
 .tdChip{border:1px solid #dadce0;background:#fff;border-radius:16px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;color:#3c4043}
@@ -107,7 +107,7 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
  <div class="tlBox"><div class="tlHead"><h2>담당 작품</h2><span class="sub">작품 이름을 누르면 연재 정보와 메모가 열려요</span><button class="tlAdd" onclick="tlNew()">＋ 작품 추가</button></div><div class="tlGroups" id="tlGroups"></div><div id="tlDetail"></div></div>
  <div class="tdHead"><div><h2>오늘 할 일</h2><div class="tdSub" id="tdSub"></div></div></div>
  <div class="tdInputBox">
-  <textarea id="tdInput" rows="2" placeholder="생각나는 대로 적고 Enter — 예) 언로맨 14화 콘티 피드백 / 내일 구미 작가님 통화 / 추강밤 정산서 확인&#10;여러 줄을 붙여넣으면 한 줄씩 할 일로 들어가요 (줄바꿈은 Shift+Enter)" oninput="tdPreview()" onkeydown="tdKey(event)"></textarea>
+  <textarea id="tdInput" rows="1" placeholder="할 일을 적고 Enter — 예) 언로맨 14화 콘티 피드백 (여러 줄 붙여넣기 OK · 줄바꿈은 Shift+Enter)" oninput="tdPreview()" onkeydown="tdKey(event)"></textarea>
   <div class="tdPrev" id="tdPrev"></div>
  </div>
  <div class="tdFilters">
@@ -901,7 +901,8 @@ function tdChipHTML(p){
  return `${w?`<span class="pv" style="background:${w.color}">${esc(w.fullTitle||w.name)}</span>`:'<span class="pv" style="background:#efe9f8;color:#5b3a99">개인/작품 없음</span>'}<span class="pv" style="background:${t.bg};color:${t.color}">${t.label}</span>${p.ep?`<span>${p.ep}화</span>`:''}<span>${fmtD(dateOnly(p.date))}</span>`;
 }
 function tdPreview(){
- const v=document.getElementById('tdInput').value, lines=v.split('\n').map(x=>x.trim()).filter(Boolean), box=document.getElementById('tdPrev');
+ const ta=document.getElementById('tdInput'); ta.style.height='22px'; if(ta.scrollHeight>24) ta.style.height=Math.min(160,ta.scrollHeight)+'px';
+ const v=ta.value, lines=v.split('\n').map(x=>x.trim()).filter(Boolean), box=document.getElementById('tdPrev');
  if(!lines.length){box.innerHTML='작품명·회차·업무를 적으면 알아서 분류해요';return;}
  box.innerHTML=(lines.length>1?`<b>${lines.length}개</b> · 첫 줄 → `:'→ ')+tdChipHTML(tdParse(lines[0]))+'<span style="color:#9aa0a6">· Enter로 추가</span>';
 }
@@ -912,7 +913,7 @@ function tdAdd(){
  el.value=''; tdPreview(); saveTasks(); renderTodo();
  toast(lines.length>1?`할 일 ${lines.length}개를 추가했어요`:'할 일을 추가했어요');
 }
-function tdUpdate(id,patch){const t=tasks[id];if(!t)return;Object.assign(t,patch);if(patch.done!==undefined)t.doneAt=patch.done?Date.now():null;saveTasks();renderTodo();}
+function tdUpdate(id,patch){const t=tasks[id];if(!t)return;Object.assign(t,patch);if(patch.done!==undefined)t.doneAt=patch.done?Date.now():null;if(patch.date)delete t.from;saveTasks();renderTodo();}
 function tdDelete(id){delete tasks[id];saveTasks();renderTodo();}
 function tdEditText(id,el){const v=el.textContent.trim();const t=tasks[id];if(!t)return;if(!v){tdDelete(id);return;}if(v!==t.text){t.text=v;saveTasks();}}
 function tdSetType(k){tdTypeFilter=tdTypeFilter===k?'':k;renderTodo();}
@@ -982,6 +983,8 @@ function renderTodo(){
  wf.innerHTML='<option value="">전체 작품</option><option value="none">개인/작품 없음</option>'+works.map(w=>`<option value="${w.id}">${esc(w.fullTitle||w.name)}</option>`).join(''); wf.value=wv;
  // 분류가 바뀌기 전에 넣은 할 일은 새 분류(PD할일/피드백/원고 관련/미팅·통화/기타)로 한 번 다시 나눠요
  let mig=false; Object.values(tasks).forEach(t=>{if(t.tv!==2){t.type=tdFindType(t.text||'');t.tv=2;mig=true;}}); if(mig) saveTasks();
+ // 못 끝낸 지난 할 일은 오늘로 자동으로 넘겨요 (원래 날짜는 from에 기억)
+ let carried=false; Object.values(tasks).forEach(t=>{if(!t.done&&t.date&&t.date<today){if(!t.from)t.from=t.date;t.date=today;carried=true;}}); if(carried) saveTasks();
  const all=Object.values(tasks);
  const pass=t=>(!tdTypeFilter||t.type===tdTypeFilter)&&(!wv||(wv==='none'?!t.workId:String(t.workId)===wv));
  const open=all.filter(t=>!t.done);
@@ -997,7 +1000,7 @@ function renderTodo(){
    <input type="checkbox" class="tdCk" ${t.done?'checked':''} onchange="tdUpdate('${t.id}',{done:this.checked})" title="완료">
    <select class="tdWork" style="background:${w?w.color:'#efe9f8'};${w?'':'color:#5b3a99'}" onchange="tdUpdate('${t.id}',{workId:this.value?+this.value:null})" title="작품 바꾸기"><option value="">개인</option>${works.map(x=>`<option value="${x.id}" ${w&&x.id===w.id?'selected':''}>${esc(x.fullTitle||x.name)}</option>`).join('')}</select>
    <select class="tdType" style="background:${ty.bg};color:${ty.color}" onchange="tdUpdate('${t.id}',{type:this.value})" title="업무 유형 바꾸기">${TD_TYPES.map(x=>`<option value="${x.k}" ${x.k===t.type?'selected':''}>${x.label}</option>`).join('')}</select>
-   <span class="tdText" contenteditable="true" spellcheck="false" onblur="tdEditText('${t.id}',this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(t.text)}</span>
+   <span class="tdText" contenteditable="true" spellcheck="false" onblur="tdEditText('${t.id}',this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(t.text)}</span>${t.from&&!t.done?`<span class="tdEp" title="못 끝내서 ${t.from}에서 넘어온 할 일" style="color:#b3540a">↪ ${+t.from.slice(5,7)}/${+t.from.slice(8)}부터</span>`:''}
    <input type="date" class="tdDate" value="${t.date}" onchange="if(this.value)tdUpdate('${t.id}',{date:this.value})" title="날짜 바꾸기">
    <button class="tdDel" onclick="tdDelete('${t.id}')" title="삭제">×</button></div>`;};
  const dueRow=x=>`<div class="tdRow auto ${x.k<today?'over':''}"><input type="checkbox" class="tdCk" onchange="toggleDone(${x.w.id},${x.kind==='pd'?x.ep:`'a_${x.ep}'`})" title="마감 완료 체크 (캘린더와 같아요)"><span class="tdWork" style="background:${x.w.color};cursor:default">${esc(x.w.fullTitle||x.w.name)}</span><span class="tdType" style="background:#e8f0fe;color:#1967d2;cursor:default">${x.kind==='pd'?'마감':'✍ 작가 최종고'}</span><span class="tdText" style="cursor:default">${x.ep}화 ${x.kind==='pd'?'마감':'작가 최종고 마감'}${x.k<today?' (지남)':''}</span><span class="tdEp">캘린더</span><span class="tdDate" style="width:auto">${fmtD(dateOnly(x.k))}</span></div>`;
