@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>작품 마감 캘린더 (베타)</title>
+<title>업무 데스크 (베타)</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;color:#202124;background:#fff}
 .app{display:flex;height:100vh;min-width:1000px}.side{width:280px;border-right:1px solid #dadce0;padding:22px 18px;background:#fafafa}
@@ -16,6 +16,28 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 .tab{border:0;background:transparent;padding:10px 16px;font:inherit;font-size:14px;font-weight:600;color:#5f6368;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:8px 8px 0 0}
 .tab:hover{background:#f1f3f4}.tab.on{color:#1967d2;border-bottom-color:#1a73e8}
 .tabCnt{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#fce8e6;color:#c5221f;font-size:11px;line-height:18px;margin-left:4px}.tabCnt:empty{display:none}
+.brand{font-size:17px;font-weight:700;padding:8px 18px 0 4px;align-self:center;white-space:nowrap}.betaB{font-size:10px;font-weight:700;color:#fff;background:#e8710a;border-radius:6px;padding:2px 6px;vertical-align:2px}
+.tlBox{background:#fff;border:1px solid #dadce0;border-radius:12px;padding:14px 16px;margin-bottom:22px}
+.tlHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tlHead h2{margin:0;font-size:18px}.tlHead .sub{font-size:12px;color:#5f6368}
+.tlAdd{margin-left:auto;border:1px solid #dadce0;background:#fff;border-radius:16px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer;color:#3c4043}.tlAdd:hover{background:#f1f3f4}
+.tlGroups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tlGroup{background:#f8f9fa;border-radius:10px;padding:9px 10px;min-height:56px}
+.tlGTitle{font-size:12px;font-weight:700;margin-bottom:7px;display:flex;gap:5px;align-items:center}.tlGTitle .n{font-weight:400;color:#5f6368}
+.tlChips{display:flex;flex-wrap:wrap;gap:5px}
+.tlChip{border:1px solid #dadce0;background:#fff;border-radius:14px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#202124;display:inline-flex;align-items:center;gap:5px;max-width:100%}
+.tlChip:hover{border-color:#1a73e8}.tlChip.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
+.tlChip .d{width:8px;height:8px;border-radius:50%;flex:none}.tlChip .m{font-size:10px;opacity:.6}
+.tlDetail{margin-top:12px;border:1px solid #d2e3fc;background:#f8fbff;border-radius:10px;padding:14px 16px}
+.tlDHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tlDHead b{font-size:16px}
+.tlTitleIn{font:inherit;font-size:16px;font-weight:700;border:1px solid transparent;border-radius:6px;padding:3px 6px;background:transparent;min-width:0;flex:1}.tlTitleIn:hover,.tlTitleIn:focus{border-color:#dadce0;background:#fff;outline:none}
+.tlClose{border:0;background:transparent;font-size:18px;color:#5f6368;cursor:pointer;border-radius:6px;padding:0 8px}.tlClose:hover{background:#e8eaed}
+.tlFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tlF label{display:block;font-size:11px;color:#5f6368;margin-bottom:4px;font-weight:600}
+.tlF input,.tlF select{width:100%;border:1px solid #dadce0;border-radius:6px;padding:7px 8px;font:inherit;font-size:13px;background:#fff}
+.tlF .hint{font-size:11px;color:#1967d2;margin-top:3px}
+.tlMemo{width:100%;margin-top:10px;min-height:90px;resize:vertical;border:1px solid #dadce0;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;line-height:1.55;background:#fff}
+.tlFoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#9aa0a6}
+.tlDel{border:0;background:transparent;color:#c5221f;font:inherit;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px}.tlDel:hover{background:#fce8e6}
 .calView{flex:1;display:flex;flex-direction:column;min-height:0}
 .todoView{flex:1;overflow:auto;padding:22px 28px 60px;background:#fafafa}
 .tdHead h2{margin:0;font-size:22px}.tdSub{font-size:13px;color:#5f6368;margin-top:4px}
@@ -70,17 +92,19 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 <body>
 <div class="app">
 <aside class="side">
-<h1>📅 작품 마감 캘린더 <span title="효진 전용 베타 버전 · 동료들은 기존 주소를 그대로 써요" style="font-size:11px;font-weight:700;color:#fff;background:#e8710a;border-radius:6px;padding:2px 6px;vertical-align:3px">BETA</span></h1>
+<h1>📅 마감 캘린더 <span title="효진 전용 베타 버전 · 동료들은 기존 주소를 그대로 써요" style="font-size:11px;font-weight:700;color:#fff;background:#e8710a;border-radius:6px;padding:2px 6px;vertical-align:3px">BETA</span></h1>
 <button class="btn" onclick="openModal()">＋ 작품 추가</button> <button class="btn" onclick="openEventModal(null,key(new Date()))" title="런칭일, 표지 작업, 회의처럼 직접 넣는 일정">＋ 일정 추가</button>
 <div class="section"><h3>작품</h3><div id="works"></div></div>
 <details class="legend" id="legendBox"><summary>ⓘ 사용법 보기</summary><div style="margin-top:8px">기본 화면은 <b>원고 마감일</b>만 표시됩니다.<br>연재일 보기 버튼으로 연재/휴재일을 함께 볼 수 있습니다.<br><br>작품명을 클릭하면 <b>설정을 수정</b>할 수 있습니다.<br>상단 <b>☰ 작품명</b> 필터에서 보고 싶은 작품만 골라 볼 수 있습니다(아무것도 고르지 않으면 전체 표시).<br>⚙ 설정 수정 · ⧉ 같은 설정 복사 · ↺ 밀린 일정 초기화<br><br>마감 일정은 자동 계산되며, <b>마감 일정을 다른 날짜로 드래그</b>하면 옮길 수 있습니다.<br>"이후 회차도 함께 밀기"를 선택하면 그 회차부터 이후 마감이 통째로 같은 간격만큼 밀립니다(작가 사정으로 전체가 지연될 때). 연재일은 바뀌지 않으니, 연재 요일 자체를 바꾸려면 작품 설정을 고쳐주세요. 해제하면 그 회차만 바뀝니다. 클릭하면 직접 날짜를 입력할 수도 있습니다.<br><br><b>✍ 작가 최종고 마감</b>은 점선 테두리로 표시됩니다. 작품 설정에서 첫 마감일·시작 회차·<b>마감 주기(1~20일)</b>를 입력하면 그 날짜부터 N일마다 자동 계산됩니다. <b>중간 주기 변경</b>으로 "36화부터 7일마다"처럼 특정 회차 이후 주기를 바꿀 수 있습니다. PD 마감과 똑같이 드래그/클릭으로 옮기거나 이후 회차까지 함께 밀 수 있습니다.<br><br><b>날짜 칸의 빈 곳을 클릭</b>하면 그 날짜로 일정 추가 창이 열립니다. 창 왼쪽 아래 <b>날짜 메모</b>를 누르면 그날 메모를 남길 수 있습니다. 메모가 있는 날은 칸 오른쪽 위 모서리에 노란 삼각형이 표시되고, 마우스를 올리면 내용이 보입니다. 내용을 지우고 저장하면 메모가 삭제됩니다.<br><br><b>＋ 일정 추가</b>(또는 날짜 칸의 빈 곳 클릭)으로 런칭·표지 작업·회의 같은 일정을 직접 넣을 수 있습니다. 작품을 고르면 작품 색으로, 고르지 않으면 보라색 개인 일정으로 표시됩니다. 일마다/주마다/매월 반복도 가능하고, 일정을 클릭하면 수정·삭제할 수 있습니다. 작품 일정은 공유용 추출에서 골라서 작가님께 함께 보낼 수 있습니다.</div></details>
 </aside>
 <main class="main">
 <div class="tabs" role="tablist">
+ <div class="brand">🗂 업무 데스크 <span class="betaB" title="효진 전용 베타 버전 · 동료들은 기존 주소를 그대로 써요">BETA</span></div>
  <button class="tab on" id="tabTodo" role="tab" onclick="showTab('todo')">✅ 오늘 할 일 <span class="tabCnt" id="tabTodoCnt"></span></button>
  <button class="tab" id="tabCal" role="tab" onclick="showTab('cal')">📅 마감 캘린더</button>
 </div>
 <section id="todoView" class="todoView">
+ <div class="tlBox"><div class="tlHead"><h2>담당 작품</h2><span class="sub">작품 이름을 누르면 연재 정보와 메모가 열려요</span><button class="tlAdd" onclick="tlNew()">＋ 작품 추가</button></div><div class="tlGroups" id="tlGroups"></div><div id="tlDetail"></div></div>
  <div class="tdHead"><div><h2>오늘 할 일</h2><div class="tdSub" id="tdSub"></div></div></div>
  <div class="tdInputBox">
   <textarea id="tdInput" rows="2" placeholder="생각나는 대로 적고 Enter — 예) 언로맨 14화 콘티 피드백 / 내일 구미 작가님 통화 / 추강밤 정산서 확인&#10;여러 줄을 붙여넣으면 한 줄씩 할 일로 들어가요 (줄바꿈은 Shift+Enter)" oninput="tdPreview()" onkeydown="tdKey(event)"></textarea>
@@ -901,7 +925,57 @@ function tdCalendarDue(){
  });
  return out.sort((x,y)=>x.k<y.k?-1:1);
 }
+
+// ===== 담당 작품 (연재중 / 준비중 / 휴재중 / 미계약) =====
+const TL_STATUS=[{k:'on',label:'🟢 연재중'},{k:'prep',label:'🛠 준비중'},{k:'rest',label:'⏸ 휴재중'},{k:'none',label:'📝 미계약'}];
+function tlSeed(){
+ const L=[['on','추강에 밤이 드니','네이버웹툰','용현(글) · 누하(그림)'],['on','나를 홀린 이웃집 스타','','깜지'],['on','언로맨틱 오피스','','누누'],['on','아는 맛','','투큐(글) · 구이사(그림)'],['on','푸른 밤 게스트 하우스','','가쓸'],['on','끝내 닿는 봄','','철중이(글) · 파건(그림)'],['on','땅 짚고 헤엄치기','','카리보(글) · 누텔라(그림)'],['on','숨어드는 볕','','버베'],
+  ['rest','개구리 삶기','','숯탄싹바'],['rest','구미가 당겨!','','윤나'],
+  ['prep','온순한 침범','','김은동'],['prep','심심미약','','주라미'],['prep','재휘의 알','','꽉'],['prep','첫사랑 환상통','','수수'],['prep','옆집 아저씨의 이중생활','','광응'],['prep','비낭택, 매나온팬','','말랑콤'],['prep','정윤아 작가님 BL','','정윤아'],
+  ['none','최지영 작가님','','최지영']];
+ const o={}; L.forEach(([st,title,platform,writers],i)=>{const id='tl'+i;o[id]={id,title,status:st,platform,writers,days:'',memo:'',calWorkId:null,order:i};}); return o;
+}
+var titles=(()=>{try{const v=JSON.parse(localStorage.getItem('workCalendarTitlesV1'));if(v&&Object.keys(v).length)return v;}catch(e){}return tlSeed();})();
+var tlOpen=null;
+function saveTitles(){localStorage.setItem('workCalendarTitlesV1',JSON.stringify(titles));if(window.cloudPush)cloudPush();}
+// 캘린더 작품과 연결 (직접 고른 게 없으면 제목으로 자동 연결)
+function tlCalWork(t){if(t.calWorkId==='none')return null;if(t.calWorkId){const w=works.find(x=>String(x.id)===String(t.calWorkId));if(w)return w;}return typeof tdFindWork==='function'?tdFindWork(t.title):null;}
+function tlNextRelease(w){
+ const today=key(new Date());
+ for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)return null;if(key(s.release)>=today)return s;}
+ return null;
+}
+function tlDaysText(t,w){if(t.days)return t.days;if(w&&typeof w.weekday==='number')return DOW_KR[w.weekday]+'요일';return '';}
+function renderTitles(){
+ const box=document.getElementById('tlGroups'); if(!box||!titles) return;
+ const all=Object.values(titles).sort((a,b)=>(a.order??0)-(b.order??0));
+ box.innerHTML=TL_STATUS.map(st=>{const arr=all.filter(t=>t.status===st.k);
+  return `<div class="tlGroup"><div class="tlGTitle">${st.label} <span class="n">${arr.length}</span></div><div class="tlChips">${arr.map(t=>{const w=tlCalWork(t);return `<button class="tlChip ${tlOpen===t.id?'on':''}" onclick="tlToggle('${t.id}')" title="${esc(t.title)}">${w?`<span class="d" style="background:${w.color}"></span>`:''}${esc(t.title)}${t.memo?'<span class="m">✎</span>':''}</button>`;}).join('')||'<span style="font-size:12px;color:#9aa0a6">없음</span>'}</div></div>`;}).join('');
+ const det=document.getElementById('tlDetail'); const t=tlOpen&&titles[tlOpen];
+ if(!t){det.innerHTML='';return;}
+ if(det.contains(document.activeElement)&&det.dataset.id===t.id) return; // 입력 중이면 다시 그리지 않음
+ det.dataset.id=t.id;
+ const w=tlCalWork(t), nx=w?tlNextRelease(w):null, auto=tlDaysText({},w);
+ det.innerHTML=`<div class="tlDetail">
+  <div class="tlDHead"><input class="tlTitleIn" value="${esc(t.title)}" onchange="tlSet('${t.id}','title',this.value.trim()||'${esc(t.title).replace(/'/g,"\\'")}')"><button class="tlClose" onclick="tlToggle('${t.id}')" title="닫기">×</button></div>
+  <div class="tlFields">
+   <div class="tlF"><label>상태</label><select onchange="tlSet('${t.id}','status',this.value)">${TL_STATUS.map(s=>`<option value="${s.k}" ${s.k===t.status?'selected':''}>${s.label}</option>`).join('')}</select></div>
+   <div class="tlF"><label>연재 요일</label><input value="${esc(t.days||'')}" placeholder="${auto?esc(auto)+' (캘린더 기준)':'예: 매주 화요일'}" onchange="tlSet('${t.id}','days',this.value.trim())">${nx?`<div class="hint">다음 연재 ${fmtD(nx.release)} · ${nx.ep}화</div>`:''}</div>
+   <div class="tlF"><label>연재처 (플랫폼)</label><input value="${esc(t.platform||'')}" placeholder="예: 네이버웹툰, 카카오페이지, 리디" onchange="tlSet('${t.id}','platform',this.value.trim())"></div>
+   <div class="tlF"><label>작가</label><input value="${esc(t.writers||'')}" placeholder="예: 용현(글) · 누하(그림)" onchange="tlSet('${t.id}','writers',this.value.trim())"></div>
+  </div>
+  <textarea class="tlMemo" placeholder="메모를 자유롭게 적어두세요 (자동 저장)" oninput="tlMemo('${t.id}',this.value)">${esc(t.memo||'')}</textarea>
+  <div class="tlFoot"><span>캘린더 연결: <select style="font:inherit;font-size:11px;border:1px solid #dadce0;border-radius:4px" onchange="tlSet('${t.id}','calWorkId',this.value||null)"><option value="">자동${w&&!t.calWorkId?` (${esc(w.name)})`:''}</option><option value="none" ${t.calWorkId==='none'?'selected':''}>연결 안 함</option>${works.map(x=>`<option value="${x.id}" ${String(t.calWorkId)===String(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span><button class="tlDel" onclick="tlDelete('${t.id}')">작품 삭제</button></div>
+ </div>`;
+}
+function tlToggle(id){tlOpen=tlOpen===id?null:id;const det=document.getElementById('tlDetail');det.dataset.id='';renderTitles();}
+function tlSet(id,k,v){const t=titles[id];if(!t)return;t[k]=v;saveTitles();document.getElementById('tlDetail').dataset.id='';if(document.activeElement)document.activeElement.blur();renderTitles();}
+var tlMemoTimer=null;
+function tlMemo(id,v){const t=titles[id];if(!t)return;t.memo=v;clearTimeout(tlMemoTimer);tlMemoTimer=setTimeout(()=>{saveTitles();const c=document.querySelector(`.tlChip.on`);if(c&&!c.querySelector('.m')&&v)c.insertAdjacentHTML('beforeend','<span class="m">✎</span>');},600);}
+function tlNew(){const name=(prompt('작품 이름을 적어주세요')||'').trim();if(!name)return;const id='tl'+Date.now().toString(36);const mx=Math.max(0,...Object.values(titles).map(t=>t.order||0));titles[id]={id,title:name,status:'prep',platform:'',writers:'',days:'',memo:'',calWorkId:null,order:mx+1};tlOpen=id;saveTitles();renderTitles();}
+function tlDelete(id){const t=titles[id];if(!t||!confirm(`'${t.title}'을(를) 담당 작품에서 지울까요?`))return;delete titles[id];tlOpen=null;saveTitles();renderTitles();}
 function renderTodo(){
+ renderTitles();
  const list=document.getElementById('tdList'); if(!list) return;
  const today=key(new Date()), showDone=document.getElementById('tdShowDone').checked;
  const wf=document.getElementById('tdWorkFilter'), wv=wf.value;
@@ -945,6 +1019,7 @@ function renderTodo(){
 }
 function showTab(t){
  curTab=t;
+ document.querySelector('.side').style.display=t==='cal'?'':'none';
  document.getElementById('todoView').style.display=t==='todo'?'':'none';
  document.getElementById('calView').style.display=t==='cal'?'':'none';
  document.getElementById('tabTodo').classList.toggle('on',t==='todo');
@@ -1385,12 +1460,13 @@ function clearCfg(){
 }
 
 function snapshotData(){
- return {works,overrides,completed,notes,dateNotes,events,slack:slackCfg,tasks};
+ return {works,overrides,completed,notes,dateNotes,events,slack:slackCfg,tasks,titles};
 }
 function replaceObj(target,src){Object.keys(target).forEach(k=>delete target[k]);Object.assign(target,src||{});}
 function applyData(d,at){
  works=(d.works||[]).map(normWork);
  replaceObj(overrides,d.overrides);replaceObj(completed,d.completed);replaceObj(notes,d.notes);replaceObj(dateNotes,d.dateNotes);
+ if(d.titles&&Object.keys(d.titles).length){replaceObj(titles,d.titles);localStorage.setItem('workCalendarTitlesV1',JSON.stringify(titles));}
  if(d.tasks){replaceObj(tasks,d.tasks);localStorage.setItem('workCalendarTasksV1',JSON.stringify(tasks));}
  if(d.slack) replaceObj(slackCfg,d.slack); localStorage.setItem('workCalendarSlackV1',JSON.stringify(slackCfg)); renderSlackBtn();
  if(d.events) replaceObj(events,d.events); // 예전 버전에서 저장한 데이터엔 events가 없으므로 그때는 지금 일정을 유지
