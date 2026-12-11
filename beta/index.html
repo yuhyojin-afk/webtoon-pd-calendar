@@ -360,7 +360,7 @@ function normAuthor(a){
 function normWork(w){
  const o={...w,breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author:normAuthor(w.author)};
  // 예전 방식의 '함께 밀기'는 연재일까지 밀었으므로, 보이는 일정이 바뀌지 않게 연재일 밀림(releaseShifts)으로 옮김. 이후 '함께 밀기'는 마감만 옮김
- if(o.shiftModel!==2){ if(o.shifts.length){o.releaseShifts=o.releaseShifts.concat(o.shifts);o.shifts=[];} o.shiftModel=2; }
+ if(o.shiftModel!==2){ if(o.shifts.length){o.releaseShifts=o.releaseShifts.concat(o.shifts.map(x=>({...x,legacy:true})));o.shifts=[];} o.shiftModel=2; }
  return o;
 }
 let works=JSON.parse(localStorage.getItem(KEY)||'[]').map(normWork);
@@ -816,6 +816,16 @@ function makeDateMap(){
          }
        }
      }
+     // 연재일을 직접 밀어서 비게 된 날은 '휴재'로 표시
+     (w.releaseShifts||[]).filter(sh=>sh.days>0&&!sh.legacy).forEach(sh=>{
+       if(w.finalEpisode&&sh.ep>w.finalEpisode) return;
+       const idx=sh.ep-w.episode; if(idx<0) return;
+       const nr=episodeSchedule(w,idx).release, d=new Date(nr); d.setDate(d.getDate()-sh.days);
+       for(;d<nr;d.setDate(d.getDate()+7)){
+         if(d<from||d>to) continue; const k=key(d);
+         if(!(map[k]||[]).some(x=>x.w===w&&(x.type==='연재'||x.type==='휴재'))) (map[k]??=[]).push({w,s:null,type:'휴재',manual:true});
+       }
+     });
    }
  });
  return map;
@@ -838,6 +848,27 @@ function showDropPick(item,toKey,e){
  pick.classList.add('show');
  let x=e.clientX+8,y=e.clientY+8; if(x+pick.offsetWidth>innerWidth-8)x=e.clientX-pick.offsetWidth-8; if(y+pick.offsetHeight>innerHeight-8)y=innerHeight-pick.offsetHeight-8;
  pick.style.left=Math.max(8,x)+'px'; pick.style.top=Math.max(8,y)+'px';
+}
+// 연재일을 끌어다 놓으면: 그 회차부터 이후 연재(와 마감)를 같은 날짜만큼 밀기/당기기
+function showReleasePick(item,toKey,e){
+ const {w,s}=item, fromKey=key(s.release); if(toKey===fromKey) return;
+ const days=Math.round((dateOnly(toKey)-dateOnly(fromKey))/864e5);
+ const pick=document.getElementById('dropPick');
+ document.getElementById('dropPickTitle').innerHTML=`<b>${esc(w.name)} ${s.ep}화 연재</b><br>${fmtD(dateOnly(fromKey))} → ${fmtD(dateOnly(toKey))} (${days>0?days+'일 밀기':(-days)+'일 당기기'})<br><span style="font-size:12px;color:#5f6368">${s.ep}화부터 뒤 연재·마감이 모두 같이 ${days>0?'밀려요':'당겨져요'}</span>`;
+ const box=document.getElementById('dropPickBtns'); box.innerHTML='';
+ const b=document.createElement('button');b.type='button';b.className='p';b.textContent=`${s.ep}화부터 이후 모두 ${days>0?'밀기':'당기기'}`;b.onclick=()=>{hideDropPick();applyReleaseShift(w.id,s.ep,days);};box.appendChild(b);
+ const cb=document.createElement('button');cb.type='button';cb.className='c';cb.textContent='취소';cb.onclick=hideDropPick;box.appendChild(cb);
+ pick.classList.add('show');
+ let x=e.clientX+8,y=e.clientY+8; if(x+pick.offsetWidth>innerWidth-8)x=e.clientX-pick.offsetWidth-8; if(y+pick.offsetHeight>innerHeight-8)y=innerHeight-pick.offsetHeight-8;
+ pick.style.left=Math.max(8,x)+'px'; pick.style.top=Math.max(8,y)+'px';
+}
+function applyReleaseShift(workId,ep,days){
+ const w=works.find(x=>x.id===workId); if(!w||!days) return;
+ w.releaseShifts=(w.releaseShifts||[]).concat([{ep,days}]);
+ // 직접 날짜를 바꿔둔 마감도 같이 옮김
+ Object.keys(overrides).forEach(k=>{const m=k.match(/^(\d+)_(\d+)$/);if(m&&+m[1]===w.id&&+m[2]>=ep){const d=dateOnly(overrides[k]);d.setDate(d.getDate()+days);overrides[k]=key(d);}});
+ save(); saveOverrides(); render();
+ toast(`${w.name} ${ep}화부터 연재·마감을 ${Math.abs(days)}일 ${days>0?'미뤘어요':'당겼어요'} · 되돌리려면 다시 끌어다 놓거나 ↺`);
 }
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#dropPick'))hideDropPick();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDropPick();});
@@ -1413,7 +1444,7 @@ function render(){
     e.preventDefault();cell.classList.remove('dragover');
     if(!dragItem)return;
     const item=dragItem; dragItem=null;
-    if(item.type==='임의') moveEventByDrag(item,cellKey,e); else showDropPick(item,cellKey,e);
+    if(item.type==='임의') moveEventByDrag(item,cellKey,e); else if(item.type==='연재') showReleasePick(item,cellKey,e); else showDropPick(item,cellKey,e);
   };
   let n=document.createElement('div');n.className='num';
   if(key(d)===key(new Date()))n.className+=' today';
@@ -1459,6 +1490,9 @@ function render(){
         cyc=` <span class="cyc${left===0?' last':''}" title="${left?`정기휴재까지 ${left}회 남음`:'이번 회 다음은 정기휴재'}">${pos}/${item.w.cycle}</span>`;
       }
       ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 연재</span>${cyc}`;
+      ev.draggable=true; ev.style.cursor='grab'; ev.title='끌어다 놓으면 이 회차부터 이후 연재를 같은 만큼 미뤄요 (휴재 넣기)';
+      ev.ondragstart=(e)=>{dragItem=item; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
+      ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
       cell.appendChild(ev);
     } else if(item.type==='임의'){
       const ckKey='ev_'+item.ev.id+'_'+item.date, ck=completed[ckKey]===true;
@@ -1473,7 +1507,7 @@ function render(){
       cell.appendChild(ev);
     } else if(showRelease && item.type==='휴재'){
       let ev=document.createElement('div');ev.className='event';ev.style.background='#f8f9fa';ev.style.color='#5f6368';
-      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">휴재</span>`;
+      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">휴재${item.manual?' · 직접 밀기':''}</span>`;
       cell.appendChild(ev);
     }
   });
