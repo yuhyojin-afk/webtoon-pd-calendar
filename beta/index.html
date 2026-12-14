@@ -1050,12 +1050,12 @@ function fbAdd(){
  tasks[id]={id,text,workId:t.workId||null,titleId:t.titleId||null,type:'feedback',ep:t.ep||((text.match(/(\d+)\s*화/)||[])[1]?+text.match(/(\d+)\s*화/)[1]:null),date:key(d),done:false,createdAt:Date.now(),tv:2};
  fbClose(); saveTasks(); renderTodo(); toast('피드백 할 일을 추가했어요');
 }
-function tdEventItems(today){
+function tdEventItems(today,upto){
  const from=new Date();from.setDate(from.getDate()-7);const fk=key(from),out=[];
- Object.values(events||{}).forEach(ev=>{let w=null,type=null;
+ Object.values(events||{}).forEach(ev=>{let w=null,type=tdFindType(ev.title||'')==='meeting'?'meeting':null;
   // 작품 일정은 미팅·통화만 (개인 일정은 전부)
   if(ev.workId){if(tdFindType(ev.title||'')!=='meeting')return;w=works.find(x=>x.id===ev.workId);if(!w)return;type='meeting';}
-  eventOccurrences(ev,fk,today).forEach(k=>{const ck='ev_'+ev.id+'_'+k;if(k===today||!completed[ck])out.push({ev,w,type,date:k,ck});});});
+  eventOccurrences(ev,fk,upto||today).forEach(k=>{const ck='ev_'+ev.id+'_'+k;if(k>=today||!completed[ck])out.push({ev,w,type,date:k,ck});});});
  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
 function tdDelete(id){delete tasks[id];saveTasks();renderTodo();}
@@ -1373,11 +1373,15 @@ function renderTodo(){
  let html='';
  html+=sec('⏰ 지난 할 일',overdue,row,'#c5221f');
  // 캘린더에 직접 넣은 작품 외(개인) 일정 중 오늘 것 + 지난 7일 동안 체크 안 한 것 → 오늘 목록에 같이
- const evRows=tdEventItems(today).filter(x=>(!tdTypeFilter||x.type===tdTypeFilter)&&(!wv||(wv==='none'?!x.w:(x.w&&String(x.w.id)===wv))));
+ const evPass=x=>(!tdTypeFilter||x.type===tdTypeFilter)&&(!wv||(wv==='none'?!x.w:(x.w&&String(x.w.id)===wv)));
+ const evRows=tdEventItems(today).filter(evPass);
+ const evLater=(()=>{const d=new Date();d.setDate(d.getDate()+7);return tdEventItems(today,key(d)).filter(x=>x.date>today&&evPass(x));})();
  const evRow=x=>{const w=x.w,ck=!!completed[x.ck],rl=repeatLabel(x.ev.repeat);return `<div class="tdRow ${ck?'done':''} ${!ck&&x.date<today?'over':''}"><input type="checkbox" class="tdCk" ${ck?'checked':''} onchange="toggleEvDone('${x.ck}')" title="일정 완료 체크 (캘린더와 같아요)"><span class="tdWork" style="background:${w?w.color:'#efe9f8'};${w?'':'color:#5b3a99'};cursor:default">${w?esc(w.fullTitle||w.name):'개인'}</span>${x.type==='meeting'?'<span class="tdType" style="background:#e0f2f1;color:#00796b;cursor:default">📅 미팅·통화</span>':'<span class="tdType" style="background:#f3e8fd;color:#7b1fa2;cursor:default">📅 일정</span>'}<span class="tdText" style="cursor:pointer" onclick="openEventModal('${x.ev.id}','${x.date}')" title="눌러서 일정 수정">${esc(x.ev.title)}${x.date<today&&!ck?' <span style="color:#c5221f;font-size:12px">(지남)</span>':''}</span><span class="tdEp">${rl?esc(rl):'캘린더'}</span><span class="tdDate" style="width:auto">${fmtD(dateOnly(x.date))}</span></div>`;};
  const todayN=todays.length+evRows.length;
  html+=`<div class="tdSec">오늘 <span class="n">${todayN}</span></div>`+(todayN?evRows.map(evRow).join('')+todays.map(row).join(''):'<div class="tdEmpty">오늘 할 일을 위 입력칸에 적어보세요.</div>');
- html+=sec('🗓 예정',later,row);
+ // 예정: 할 일 + 7일 안의 캘린더 일정(개인·작품 미팅/통화)을 날짜순으로
+ const lat=later.map(t=>({d:t.date,h:row(t)})).concat(evLater.map(x=>({d:x.date,h:evRow(x)}))).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+ if(lat.length) html+=`<div class="tdSec">🗓 예정 <span class="n">${lat.length}</span></div>`+lat.map(x=>x.h).join('');
  if(showDone) html+=sec('완료',done,row,'#1e8e3e');
  list.innerHTML=html;
  renderSideDue();
