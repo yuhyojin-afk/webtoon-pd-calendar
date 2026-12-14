@@ -31,6 +31,9 @@ h1{font-size:20px;margin:0 0 22px}.btn{border:1px solid #dadce0;background:#fff;
 .tlDHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tlDHead b{font-size:16px}
 .tlTitleIn{font:inherit;font-size:16px;font-weight:700;border:1px solid transparent;border-radius:6px;padding:3px 6px;background:transparent;min-width:0;flex:1}.tlTitleIn:hover,.tlTitleIn:focus{border-color:#dadce0;background:#fff;outline:none}
 .tlAlias{width:240px;border:1px solid #dadce0;border-radius:6px;padding:5px 8px;font:inherit;font-size:12px;background:#fff}
+.tlArchRow{margin-top:8px;background:#f8f9fa;border-radius:8px;padding:6px 8px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:12px;color:#5f6368}.tlArchRow .tlChip{opacity:.75}
+.tlArchBtn{border:1px solid #dadce0;background:#fff;border-radius:16px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;color:#5f6368}.tlArchBtn.on{background:#e8eaed}
+details.arch{margin-top:10px;font-size:12px;color:#5f6368}details.arch summary{cursor:pointer;padding:4px 2px}details.arch .work{opacity:.7}
 .tlClose{border:0;background:transparent;font-size:18px;color:#5f6368;cursor:pointer;border-radius:6px;padding:0 8px}.tlClose:hover{background:#e8eaed}
 .tlFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .tlF label{display:block;font-size:11px;color:#5f6368;margin-bottom:4px;font-weight:600}
@@ -150,7 +153,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 </div>
 <section id="todoView" class="todoView">
 <div class="homeMain"><div class="homeInner">
- <div class="tlBox"><div class="tlHead"><h2>담당 작품</h2><span class="sub">작품 이름을 누르면 연재 정보와 메모가 열려요</span><button class="tlAdd" onclick="tlNew()">＋ 작품 추가</button></div><div class="tlGroups" id="tlGroups"></div><div id="tlDetail"></div></div>
+ <div class="tlBox"><div class="tlHead"><h2>담당 작품</h2><span class="sub">작품 이름을 누르면 연재 정보와 메모가 열려요</span><span id="tlArchBtnWrap" style="margin-left:auto"></span><button class="tlAdd" style="margin-left:6px" onclick="tlNew()">＋ 작품 추가</button></div><div class="tlGroups" id="tlGroups"></div><div id="tlArchRow"></div><div id="tlDetail"></div></div>
  <div class="tdHead"><div><h2>오늘 할 일</h2><div class="tdSub" id="tdSub"></div></div></div>
  <div class="tdInputBox">
   <textarea id="tdInput" rows="1" placeholder="할 일을 적고 Enter — 예) 언로맨 14화 콘티 피드백 (여러 줄 붙여넣기 OK · 줄바꿈은 Shift+Enter)" oninput="tdPreview()" onkeydown="tdKey(event)"></textarea>
@@ -558,7 +561,7 @@ const FILTER_KEY='workCalendarFilterV1';
 let selectedWorks=new Set((()=>{try{return JSON.parse(localStorage.getItem(FILTER_KEY)||'[]');}catch(e){return [];}})());
 function saveFilter(){try{localStorage.setItem(FILTER_KEY,JSON.stringify([...selectedWorks]));}catch(e){}}
 function cleanFilter(){const ids=new Set(works.map(w=>w.id));[...selectedWorks].forEach(id=>{if(!ids.has(id))selectedWorks.delete(id);});}
-function isVisible(w){return selectedWorks.size===0||selectedWorks.has(w.id);}
+function isVisible(w){return !w.archived&&(selectedWorks.size===0||selectedWorks.has(w.id));}
 function toggleFilterWork(id){if(selectedWorks.has(id))selectedWorks.delete(id);else selectedWorks.add(id);saveFilter();render();renderFilterList();}
 function clearFilter(){selectedWorks.clear();saveFilter();render();renderFilterList();}
 function toggleFilterPop(e){e.stopPropagation();const p=document.getElementById('workFilterPop');const open=!p.classList.contains('show');p.classList.toggle('show',open);if(open){document.getElementById('workFilterSearch').value='';renderFilterList();setTimeout(()=>document.getElementById('workFilterSearch').focus(),0);}}
@@ -566,7 +569,7 @@ document.addEventListener('click',()=>{const p=document.getElementById('workFilt
 function renderFilterList(){
  const box=document.getElementById('workFilterList'); if(!box)return;
  const q=(document.getElementById('workFilterSearch').value||'').trim().toLowerCase();
- const list=works.filter(w=>!q||w.name.toLowerCase().includes(q));
+ const list=works.filter(w=>!w.archived&&(!q||w.name.toLowerCase().includes(q)));
  box.innerHTML=list.length?list.map(w=>`<label class="fItem"><input type="checkbox" ${selectedWorks.has(w.id)?'checked':''} onchange="toggleFilterWork(${w.id})"><span class="chip" style="background:${w.color}">${esc(w.name)}</span></label>`).join(''):'<div style="font-size:12px;color:#888;padding:8px">일치하는 작품이 없습니다.</div>';
 }
 function renderFilterBtn(){
@@ -943,7 +946,7 @@ function toggleRelease(){
  render();
 }
 function renderWorks(){
- document.getElementById('works').innerHTML=works.map(w=>`
+ const card=w=>`
  <div class="work">
   <span class="dot" style="background:${w.color}"></span>
   <label onclick="openModal(works.find(x=>x.id===${w.id}))" title="클릭하여 작품 설정 수정">
@@ -953,9 +956,12 @@ function renderWorks(){
    ${((w.shifts&&w.shifts.length)||(w.releaseShifts&&w.releaseShifts.length)||(w.author?.shifts?.length))?`<button class="mini" onclick="resetShifts(${w.id})" title="밀린 일정 초기화">↺</button>`:''}
    <button class="mini" onclick="openModal(works.find(x=>x.id===${w.id}))" title="설정 수정">⚙</button>
    <button class="mini" onclick="duplicateWork(${w.id})" title="이 설정을 복사하여 새 작품 추가">⧉</button>
+   ${w.archived?`<button class="mini" onclick="archiveWork(${w.id},false)" title="보관함에서 꺼내기">📤</button>`:`<button class="mini" onclick="archiveWork(${w.id},true)" title="보관하기 (연재 완료 등 · 캘린더에서 숨김)">📦</button>`}
    <button class="del" onclick="delWork(${w.id})" title="삭제">×</button>
   </div>
- </div>`).join('');
+ </div>`;
+ const act=works.filter(w=>!w.archived), arc=works.filter(w=>w.archived);
+ document.getElementById('works').innerHTML=act.map(card).join('')+(arc.length?`<details class="arch"><summary>📦 보관한 작품 ${arc.length}</summary>${arc.map(card).join('')}</details>`:'');
 }
 // ===== 오늘 할 일 (자유롭게 적으면 작품·업무 유형·회차·날짜를 알아서 분류) =====
 var tasks=(()=>{try{return JSON.parse(localStorage.getItem('workCalendarTasksV1'))||{};}catch(e){return {};}})();
@@ -1000,9 +1006,9 @@ function tdFindDate(text){
 function tdTitleList(){return Object.values(titles||{}).sort((a,b)=>(a.order??0)-(b.order??0));}
 function tdWorkOptions(selVal){
  const linked=new Set(); let h='';
- TL_STATUS.forEach(st=>{const arr=tdTitleList().filter(t=>t.status===st.k);if(!arr.length)return;
+ TL_STATUS.forEach(st=>{const arr=tdTitleList().filter(t=>t.status===st.k&&!t.archived);if(!arr.length)return;
   h+=`<optgroup label="${st.label.replace(/^\S+\s/,'')}">`+arr.map(t=>{const w=tlCalWork(t);if(w)linked.add(w.id);const v=w?String(w.id):'tl:'+t.id;return `<option value="${v}" ${v===selVal?'selected':''}>${esc(t.title)}</option>`;}).join('')+'</optgroup>';});
- const rest=works.filter(w=>!linked.has(w.id));
+ const rest=works.filter(w=>!linked.has(w.id)&&!w.archived);
  if(rest.length) h+='<optgroup label="그 밖의 캘린더 작품">'+rest.map(w=>`<option value="${w.id}" ${String(w.id)===selVal?'selected':''}>${esc(w.fullTitle||w.name)}</option>`).join('')+'</optgroup>';
  return h;
 }
@@ -1065,7 +1071,7 @@ function tdSetType(k){tdTypeFilter=tdTypeFilter===k?'':k;renderTodo();}
 function tdCalendarDue(ahead){
  const today=key(new Date()), from=new Date();from.setDate(from.getDate()-14);const fk=key(from), out=[];
  const ud=new Date();ud.setDate(ud.getDate()+(ahead||0));const until=key(ud);
- works.forEach(w=>{
+ works.forEach(w=>{if(w.archived)return;
   for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)break;const ov=overrides[w.id+'_'+s.ep];const k=ov||key(s.deadline);if(key(s.deadline)>until&&k>until&&key(s.release)>until)break;if(k>=fk&&k<=until&&!completed[w.id+'_'+s.ep])out.push({w,ep:s.ep,k,kind:'pd'});}
   const a=w.author; if(a&&a.enabled&&a.start){for(let i=0;i<5000;i++){const s=authorSchedule(w,i);if(a.endEpisode&&s.ep>a.endEpisode)break;const ov=overrides[w.id+'_a_'+s.ep];const k=ov||key(s.deadline);if(key(s.deadline)>until&&k>until)break;if(k>=fk&&k<=until&&!completed[w.id+'_a_'+s.ep])out.push({w,ep:s.ep,k,kind:'author'});}}
  });
@@ -1082,7 +1088,7 @@ function tlSeed(){
  const o={}; L.forEach(([st,title,platform,writers],i)=>{const id='tl'+i;o[id]={id,title,status:st,platform,writers,days:'',memo:'',calWorkId:null,order:i};}); return o;
 }
 var titles=(()=>{try{const v=JSON.parse(localStorage.getItem('workCalendarTitlesV1'));if(v&&Object.keys(v).length)return v;}catch(e){}return tlSeed();})();
-var tlOpen=null;
+var tlOpen=null, tlShowArch=false;
 function saveTitles(){localStorage.setItem('workCalendarTitlesV1',JSON.stringify(titles));if(window.cloudPush)cloudPush();}
 // 캘린더 작품과 연결 (직접 고른 게 없으면 제목으로 자동 연결)
 function tlCalWork(t){if(t.calWorkId==='none')return null;if(t.calWorkId){const w=works.find(x=>String(x.id)===String(t.calWorkId));if(w)return w;}return typeof tdFindWork==='function'?tdFindWork(t.title):null;}
@@ -1095,7 +1101,10 @@ function tlDaysText(t,w){if(t.days)return t.days;if(w&&typeof w.weekday==='numbe
 function renderTitles(){
  const box=document.getElementById('tlGroups'); if(!box||!titles) return;
  const all=Object.values(titles).sort((a,b)=>(a.order??0)-(b.order??0));
- box.innerHTML=TL_STATUS.map(st=>{const arr=all.filter(t=>t.status===st.k);
+ const arch=all.filter(t=>t.archived);
+ document.getElementById('tlArchBtnWrap').innerHTML=arch.length?`<button class="tlArchBtn ${tlShowArch?'on':''}" onclick="tlShowArch=!tlShowArch;renderTitles()">📦 보관함 ${arch.length}</button>`:'';
+ document.getElementById('tlArchRow').innerHTML=tlShowArch&&arch.length?`<div class="tlArchRow">📦 보관한 작품 · ${arch.map(t=>`<button class="tlChip ${tlOpen===t.id?'on':''}" onclick="tlToggle('${t.id}')">${esc(t.title)}</button>`).join('')}</div>`:'';
+ box.innerHTML=TL_STATUS.map(st=>{const arr=all.filter(t=>t.status===st.k&&!t.archived);
   return `<div class="tlGroup"><div class="tlGTitle">${st.label} <span class="n">${arr.length}</span></div><div class="tlChips">${arr.map(t=>{const w=tlCalWork(t);return `<button class="tlChip ${tlOpen===t.id?'on':''}" onclick="tlToggle('${t.id}')" title="${esc(t.title)}">${w?`<span class="d" style="background:${w.color}"></span>`:''}${esc(t.title)}${t.memo?'<span class="m">✎</span>':''}</button>`;}).join('')||'<span style="font-size:12px;color:#9aa0a6">없음</span>'}</div></div>`;}).join('');
  const det=document.getElementById('tlDetail'); const t=tlOpen&&titles[tlOpen];
  if(!t){det.innerHTML='';return;}
@@ -1112,7 +1121,7 @@ function renderTitles(){
   </div>
   <div class="tlStat" id="tlStat">${tlStatHTML(t)}</div>
   <textarea class="tlMemo" placeholder="메모를 자유롭게 적어두세요 (자동 저장)" oninput="tlMemo('${t.id}',this.value)">${esc(t.memo||'')}</textarea>
-  <div class="tlFoot"><span>캘린더 연결: <select style="font:inherit;font-size:11px;border:1px solid #dadce0;border-radius:4px" onchange="tlSet('${t.id}','calWorkId',this.value||null)"><option value="">자동${w&&!t.calWorkId?` (${esc(w.name)})`:''}</option><option value="none" ${t.calWorkId==='none'?'selected':''}>연결 안 함</option>${works.map(x=>`<option value="${x.id}" ${String(t.calWorkId)===String(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span><button class="tlDel" onclick="tlDelete('${t.id}')">작품 삭제</button></div>
+  <div class="tlFoot"><span>캘린더 연결: <select style="font:inherit;font-size:11px;border:1px solid #dadce0;border-radius:4px" onchange="tlSet('${t.id}','calWorkId',this.value||null)"><option value="">자동${w&&!t.calWorkId?` (${esc(w.name)})`:''}</option><option value="none" ${t.calWorkId==='none'?'selected':''}>연결 안 함</option>${works.map(x=>`<option value="${x.id}" ${String(t.calWorkId)===String(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span><span><button class="tlDel" style="color:#5f6368" onclick="tlArchive('${t.id}',${t.archived?'false':'true'})">${t.archived?'📤 보관함에서 꺼내기':'📦 보관하기 (연재 완료 등)'}</button><button class="tlDel" onclick="tlDelete('${t.id}')">작품 삭제</button></span></div>
  </div>`;
 }
 // 작품별 현재 입고(최초원고, 시트 기준) · 마감(최종원고, 캘린더 체크) 회차
@@ -1153,6 +1162,17 @@ function tlSet(id,k,v){const t=titles[id];if(!t)return;t[k]=v;saveTitles();docum
 var tlMemoTimer=null;
 function tlMemo(id,v){const t=titles[id];if(!t)return;t.memo=v;clearTimeout(tlMemoTimer);tlMemoTimer=setTimeout(()=>{saveTitles();const c=document.querySelector(`.tlChip.on`);if(c&&!c.querySelector('.m')&&v)c.insertAdjacentHTML('beforeend','<span class="m">✎</span>');},600);}
 function tlNew(){const name=(prompt('작품 이름을 적어주세요')||'').trim();if(!name)return;const id='tl'+Date.now().toString(36);const mx=Math.max(0,...Object.values(titles).map(t=>t.order||0));titles[id]={id,title:name,status:'prep',platform:'',writers:'',days:'',memo:'',calWorkId:null,order:mx+1};tlOpen=id;saveTitles();renderTitles();}
+function tlArchive(id,on){
+ const t=titles[id]; if(!t) return; const w=tlCalWork(t);
+ t.archived=on; if(w){w.archived=on; save();}
+ if(on) tlOpen=null; saveTitles(); render();
+ toast(on?`'${t.title}'을(를) 보관했어요${w?' · 마감 캘린더에서도 숨겼어요':''} (📦 보관함에서 꺼낼 수 있어요)`:`'${t.title}'을(를) 다시 꺼냈어요`);
+}
+function archiveWork(id,on){
+ const w=works.find(x=>x.id===id); if(!w) return; w.archived=on; save();
+ Object.values(titles||{}).forEach(t=>{const lw=tlCalWork(t); if(lw&&lw.id===id) t.archived=on;}); saveTitles(); render();
+ toast(on?`'${w.name}'을(를) 보관했어요 · 왼쪽 목록 아래 '보관한 작품'에서 꺼낼 수 있어요`:`'${w.name}'을(를) 다시 꺼냈어요`);
+}
 function tlDelete(id){const t=titles[id];if(!t||!confirm(`'${t.title}'을(를) 담당 작품에서 지울까요?`))return;delete titles[id];tlOpen=null;saveTitles();renderTitles();}
 // ===== 오른쪽 위: 캘린더 마감 (오늘부터 7일 + 지난 2주 동안 체크 안 한 것) =====
 var doneAt=(()=>{try{return JSON.parse(localStorage.getItem('workCalendarDoneAtV1'))||{};}catch(e){return {};}})();
@@ -1307,7 +1327,7 @@ function stSame(a,b){if(a===b||a.startsWith(b)||b.startsWith(a))return true;let 
 function stData(){
  const today=key(new Date()), S=stSheet[stMonth]||{}, G=[];
  const g=(title)=>{const n=stNorm(title);let e=G.find(x=>stSame(x.n,n));if(!e){e={n,title,first:{},final:[],rel:[],color:null};G.push(e);}return e;};
- works.forEach(w=>{const e=g(w.fullTitle||w.name);e.color=w.color;
+ works.filter(w=>!w.archived).forEach(w=>{const e=g(w.fullTitle||w.name);e.color=w.color;
   for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)break;
    const rk=key(s.release), dk=overrides[w.id+'_'+s.ep]||key(s.deadline);
    if(rk.slice(0,7)>stMonth&&dk.slice(0,7)>stMonth)break;
@@ -1518,7 +1538,7 @@ function testSlack(){
  const c=readSlackForm(); if(!c.url){alert('웹후크 URL을 먼저 넣어주세요.');return;}
  const w=works[0]; postSlack(c.url,'(테스트) '+slackText(c,w?(w.fullTitle||w.name):'작품',1,true)).then(()=>toast('테스트 메시지를 보냈어요. 슬랙 채널을 확인해주세요')).catch(()=>toast('보내지 못했어요. URL을 확인해주세요'));
 }
-function renderNotes(){document.getElementById('notes').innerHTML=works.map(w=>`<div class="noteCard"><div class="noteTitle"><span class="dot" style="background:${w.color};display:inline-block"></span> ${esc(w.name)}</div><textarea placeholder="마감 관련 메모..." oninput="notes[${w.id}]=this.value;saveNotes()">${esc(notes[w.id]||'')}</textarea></div>`).join('');}
+function renderNotes(){document.getElementById('notes').innerHTML=works.filter(w=>!w.archived).map(w=>`<div class="noteCard"><div class="noteTitle"><span class="dot" style="background:${w.color};display:inline-block"></span> ${esc(w.name)}</div><textarea placeholder="마감 관련 메모..." oninput="notes[${w.id}]=this.value;saveNotes()">${esc(notes[w.id]||'')}</textarea></div>`).join('');}
 function render(){
  if(typeof renderTodo==='function') renderTodo();
  cleanFilter();
