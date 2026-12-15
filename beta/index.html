@@ -153,7 +153,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 </div>
 <section id="todoView" class="todoView">
 <div class="homeMain"><div class="homeInner">
- <div class="tlBox"><div class="tlHead"><h2>담당 작품</h2><span class="sub">작품 이름을 누르면 연재 정보와 메모가 열려요</span><span id="tlArchBtnWrap" style="margin-left:auto"></span><button class="tlAdd" style="margin-left:6px" onclick="tlNew()">＋ 작품 추가</button></div><div class="tlGroups" id="tlGroups"></div><div id="tlArchRow"></div><div id="tlDetail"></div></div>
+ <div class="tlBox"><div class="tlHead"><h2>담당 작품</h2><span class="sub">작품 이름을 누르면 연재 정보와 메모가 열려요</span><span id="tlCalAddWrap" style="margin-left:auto"></span><span id="tlArchBtnWrap" style="margin-left:6px"></span><button class="tlAdd" style="margin-left:6px" onclick="tlNew()">＋ 작품 추가</button></div><div class="tlGroups" id="tlGroups"></div><div id="tlArchRow"></div><div id="tlDetail"></div></div>
  <div class="tdHead"><div><h2>오늘 할 일</h2><div class="tdSub" id="tdSub"></div></div></div>
  <div class="tdInputBox">
   <textarea id="tdInput" rows="1" placeholder="할 일을 적고 Enter — 예) 언로맨 14화 콘티 피드백 (여러 줄 붙여넣기 OK · 줄바꿈은 Shift+Enter)" oninput="tdPreview()" onkeydown="tdKey(event)"></textarea>
@@ -1101,7 +1101,8 @@ function tlDaysText(t,w){if(t.days)return t.days;if(w&&typeof w.weekday==='numbe
 function renderTitles(){
  const box=document.getElementById('tlGroups'); if(!box||!titles) return;
  const all=Object.values(titles).sort((a,b)=>(a.order??0)-(b.order??0));
- const arch=all.filter(t=>t.archived);
+ const arch=all.filter(t=>t.archived), noCal=all.filter(t=>!t.archived&&!tlCalWork(t));
+ document.getElementById('tlCalAddWrap').innerHTML=noCal.length?`<button class="tlArchBtn" onclick="tlAddToCal()" title="${esc(noCal.map(t=>t.title).join(', '))}">📅 캘린더에 없는 작품 ${noCal.length}개 추가</button>`:'';
  document.getElementById('tlArchBtnWrap').innerHTML=arch.length?`<button class="tlArchBtn ${tlShowArch?'on':''}" onclick="tlShowArch=!tlShowArch;renderTitles()">📦 보관함 ${arch.length}</button>`:'';
  document.getElementById('tlArchRow').innerHTML=tlShowArch&&arch.length?`<div class="tlArchRow">📦 보관한 작품 · ${arch.map(t=>`<button class="tlChip ${tlOpen===t.id?'on':''}" onclick="tlToggle('${t.id}')">${esc(t.title)}</button>`).join('')}</div>`:'';
  box.innerHTML=TL_STATUS.map(st=>{const arr=all.filter(t=>t.status===st.k&&!t.archived);
@@ -1121,7 +1122,7 @@ function renderTitles(){
   </div>
   <div class="tlStat" id="tlStat">${tlStatHTML(t)}</div>
   <textarea class="tlMemo" placeholder="메모를 자유롭게 적어두세요 (자동 저장)" oninput="tlMemo('${t.id}',this.value)">${esc(t.memo||'')}</textarea>
-  <div class="tlFoot"><span>캘린더 연결: <select style="font:inherit;font-size:11px;border:1px solid #dadce0;border-radius:4px" onchange="tlSet('${t.id}','calWorkId',this.value||null)"><option value="">자동${w&&!t.calWorkId?` (${esc(w.name)})`:''}</option><option value="none" ${t.calWorkId==='none'?'selected':''}>연결 안 함</option>${works.map(x=>`<option value="${x.id}" ${String(t.calWorkId)===String(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span><span><button class="tlDel" style="color:#5f6368" onclick="tlArchive('${t.id}',${t.archived?'false':'true'})">${t.archived?'📤 보관함에서 꺼내기':'📦 보관하기 (연재 완료 등)'}</button><button class="tlDel" onclick="tlDelete('${t.id}')">작품 삭제</button></span></div>
+  <div class="tlFoot"><span>캘린더 연결: <select style="font:inherit;font-size:11px;border:1px solid #dadce0;border-radius:4px" onchange="tlSet('${t.id}','calWorkId',this.value||null)"><option value="">자동${w&&!t.calWorkId?` (${esc(w.name)})`:''}</option><option value="none" ${t.calWorkId==='none'?'selected':''}>연결 안 함</option>${works.map(x=>`<option value="${x.id}" ${String(t.calWorkId)===String(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${w?'':` <button class="tlDel" style="color:#1967d2" onclick="tlAddToCal(['${t.id}'])">＋ 마감 캘린더에 추가</button>`}</span><span><button class="tlDel" style="color:#5f6368" onclick="tlArchive('${t.id}',${t.archived?'false':'true'})">${t.archived?'📤 보관함에서 꺼내기':'📦 보관하기 (연재 완료 등)'}</button><button class="tlDel" onclick="tlDelete('${t.id}')">작품 삭제</button></span></div>
  </div>`;
 }
 // 작품별 현재 입고(최초원고, 시트 기준) · 마감(최종원고, 캘린더 체크) 회차
@@ -1162,6 +1163,17 @@ function tlSet(id,k,v){const t=titles[id];if(!t)return;t[k]=v;saveTitles();docum
 var tlMemoTimer=null;
 function tlMemo(id,v){const t=titles[id];if(!t)return;t.memo=v;clearTimeout(tlMemoTimer);tlMemoTimer=setTimeout(()=>{saveTitles();const c=document.querySelector(`.tlChip.on`);if(c&&!c.querySelector('.m')&&v)c.insertAdjacentHTML('beforeend','<span class="m">✎</span>');},600);}
 function tlNew(){const name=(prompt('작품 이름을 적어주세요')||'').trim();if(!name)return;const id='tl'+Date.now().toString(36);const mx=Math.max(0,...Object.values(titles).map(t=>t.order||0));titles[id]={id,title:name,status:'prep',platform:'',writers:'',days:'',memo:'',calWorkId:null,order:mx+1};tlOpen=id;saveTitles();renderTitles();}
+// 마감 캘린더에 없는 담당 작품을 기본 설정으로 추가 (ids 없으면 빠진 작품 전부)
+function tlAddToCal(ids){
+ const list=(ids||Object.values(titles).filter(t=>!t.archived&&!tlCalWork(t)).map(t=>t.id)).map(id=>titles[id]).filter(t=>t&&!tlCalWork(t));
+ if(!list.length) return;
+ if(!ids&&!confirm(`마감 캘린더에 아래 ${list.length}개 작품을 기본 설정으로 추가할까요?\n(오늘 시작 · 1화부터 · 4주 연재 + 1주 휴재 · 연재 전날 마감)\n\n${list.map(t=>'· '+t.title).join('\n')}`)) return;
+ const pal=['#d2e3fc','#fde2e4','#e2f0cb','#ffe8c2','#e8dcff','#c9f2ef','#fff3b0','#f8d7f0','#d7f0ff','#e6e6e6'];
+ const d=new Date(); let n=0;
+ list.forEach((t,i)=>{const id=Date.now()+i;works.push({id,name:t.title,fullTitle:t.title,start:key(d),episode:1,finalEpisode:null,weekday:d.getDay(),deadline:'prev1',cycle:4,breakWeeks:1,color:pal[(works.length+i)%pal.length],shiftModel:2,shifts:[],releaseShifts:[],author:normAuthor(null)});t.calWorkId=String(id);n++;});
+ save(); saveTitles(); render();
+ toast(`마감 캘린더에 ${n}개 작품을 추가했어요 · 연재 요일·시작일은 ☰ 작품 목록의 ⚙에서 바꿀 수 있어요`);
+}
 function tlArchive(id,on){
  const t=titles[id]; if(!t) return; const w=tlCalWork(t);
  t.archived=on; if(w){w.archived=on; save();}
