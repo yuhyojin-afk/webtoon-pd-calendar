@@ -1446,7 +1446,9 @@ function renderTodo(){
  const overdue=open.filter(t=>t.date<today&&pass(t)).sort((a,b)=>a.date<b.date?-1:1);
  const todays=open.filter(t=>t.date===today&&pass(t)).sort((a,b)=>a.createdAt-b.createdAt);
  const later=open.filter(t=>t.date>today&&pass(t)).sort((a,b)=>a.date<b.date?-1:1);
- const done=all.filter(t=>t.done&&pass(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,50);
+ // 오늘 체크한 건 '완료'로 보내지 않고 오늘 목록 아래에 남겨둠
+ const doneToday=all.filter(t=>t.done&&t.doneAt&&key(new Date(t.doneAt))===today&&pass(t)).sort((a,b)=>(a.doneAt||0)-(b.doneAt||0));
+ const done=all.filter(t=>t.done&&pass(t)&&!doneToday.includes(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,50);
  const row=t=>{const w=t.workId?works.find(x=>x.id===t.workId):null, T=!w&&t.titleId?titles[t.titleId]:null, ty=tdType(t.type);
   return `<div class="tdRow ${t.done?'done':''} ${!t.done&&t.date<today?'over':''}">
    <input type="checkbox" class="tdCk" ${t.done?'checked':''} onchange="tdUpdate('${t.id}',{done:this.checked})" title="완료">
@@ -1464,8 +1466,10 @@ function renderTodo(){
  const evRows=tdEventItems(today).filter(evPass);
  const evLater=(()=>{const d=new Date();d.setDate(d.getDate()+7);return tdEventItems(today,key(d)).filter(x=>x.date>today&&evPass(x));})();
  const evRow=x=>{const w=x.w,ck=!!completed[x.ck],rl=repeatLabel(x.ev.repeat);return `<div class="tdRow ${ck?'done':''} ${!ck&&x.date<today?'over':''}"><input type="checkbox" class="tdCk" ${ck?'checked':''} onchange="toggleEvDone('${x.ck}')" title="일정 완료 체크 (캘린더와 같아요)"><span class="tdWork" style="background:${w?w.color:'#efe9f8'};${w?'':'color:#5b3a99'};cursor:default">${w?esc(w.fullTitle||w.name):'개인'}</span>${x.type==='meeting'?'<span class="tdType" style="background:#e0f2f1;color:#00796b;cursor:default">📅 미팅·통화</span>':'<span class="tdType" style="background:#f3e8fd;color:#7b1fa2;cursor:default">📅 일정</span>'}<span class="tdText" style="cursor:pointer" onclick="openEventModal('${x.ev.id}','${x.date}')" title="눌러서 일정 수정">${esc(x.ev.title)}${x.date<today&&!ck?' <span style="color:#c5221f;font-size:12px">(지남)</span>':''}</span><span class="tdEp">${rl?esc(rl):'캘린더'}</span><span class="tdDate" style="width:auto">${fmtD(dateOnly(x.date))}</span></div>`;};
- const todayN=todays.length+evRows.length;
- html+=`<div class="tdSec">오늘 <span class="n">${todayN}</span></div>`+(todayN?evRows.map(evRow).join('')+todays.map(row).join(''):'<div class="tdEmpty">오늘 할 일을 위 입력칸에 적어보세요.</div>');
+ const evOpen=evRows.filter(x=>!completed[x.ck]), evDone=evRows.filter(x=>completed[x.ck]);
+ const todayN=todays.length+evOpen.length, doneN=doneToday.length+evDone.length;
+ html+=`<div class="tdSec">오늘 <span class="n">${todayN}</span>${doneN?` <span class="n" style="color:#1e8e3e">· ✅ 오늘 완료 ${doneN}</span>`:''}</div>`+(todayN?evOpen.map(evRow).join('')+todays.map(row).join(''):(doneN?'':'<div class="tdEmpty">오늘 할 일을 위 입력칸에 적어보세요.</div>'));
+ if(doneN) html+=`<div class="tdSec" style="margin-top:10px;color:#1e8e3e;font-weight:600">✅ 오늘 완료한 일 <span class="n">${doneN}</span></div>`+evDone.map(evRow).join('')+doneToday.map(row).join('');
  // 예정: 할 일 + 7일 안의 캘린더 일정(개인·작품 미팅/통화)을 날짜순으로
  const lat=later.map(t=>({d:t.date,h:row(t)})).concat(evLater.map(x=>({d:x.date,h:evRow(x)}))).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
  if(lat.length) html+=`<div class="tdSec">🗓 예정 <span class="n">${lat.length}</span></div>`+lat.map(x=>x.h).join('');
