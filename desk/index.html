@@ -133,6 +133,11 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 .work.off label{opacity:.45}.work.off .dot{background:transparent!important;box-shadow:inset 0 0 0 2px #bbb}.vis{width:16px;height:16px;margin:0;cursor:pointer;flex:none}
 .legend summary{cursor:pointer;font-weight:600;color:#5f6368;list-style:none}.legend summary::-webkit-details-marker{display:none}.legend[open] summary{color:#202124}
 .top button{white-space:nowrap;flex:none}.toggle:disabled{opacity:.45;cursor:default}.top{gap:8px}#workFilterBtn{max-width:240px;overflow:hidden;text-overflow:ellipsis}#viewMode{white-space:nowrap}@media (max-width:1550px){#viewMode{display:none}}.fWrap{position:relative}.fPop{display:none;position:absolute;top:44px;left:0;z-index:50;width:300px;background:#fff;border:1px solid #dadce0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:10px}.fPop.show{display:block}.fHead{font-size:12px;color:#5f6368;margin:2px 4px 8px}.fSearch{width:100%;padding:9px 10px;border:2px solid #1a73e8;border-radius:8px;font-size:13px;outline:none}.fList{max-height:320px;overflow:auto;margin-top:8px}.fItem{display:flex;align-items:center;gap:10px;padding:6px 6px;border-radius:6px;cursor:pointer}.fItem:hover{background:#f1f3f4}.fItem input{width:16px;height:16px;margin:0;cursor:pointer}.chip{padding:3px 9px;border-radius:5px;font-size:13px;color:#202124}.fFoot{border-top:1px solid #eee;margin-top:6px;padding-top:6px;text-align:right}.toggle.filtered{background:#e8f0fe;color:#1967d2;border-color:#aecbfa;font-weight:600}
+.mRow{display:flex;gap:10px}.mRow .field{min-width:0}.mRow .field input,.mRow .field select{min-width:0}
+.mSec{border:1px solid #e3e6e8;border-radius:10px;padding:2px 12px 10px;margin:12px 0}.mSecT{font-size:13px;font-weight:700;margin:10px 0 2px}.mSecH{font-weight:400;color:#999;font-size:11px;margin-left:4px}
+.rsRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:8px 0;padding:8px;background:#f8f9fa;border-radius:8px}.rsRow input{padding:6px;border:1px solid #dadce0;border-radius:6px;font:inherit;font-size:13px}.rsRow .rsEp{width:64px}.rsHint{flex-basis:100%;font-size:11.5px;color:#1967d2}
+.pvList{margin-top:6px;line-height:1.75}.pvList .gap{color:#b45309}.pvList .now{color:#9aa0a6}
+#modal .box{width:520px}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.28);align-items:center;justify-content:center}.modal.show{display:flex}.box{background:#fff;border-radius:12px;width:420px;max-height:92vh;overflow:auto;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.18)}.box h2{font-size:18px;margin:0 0 18px}.field{margin:12px 0}.field label{display:block;font-size:12px;color:#5f6368;margin-bottom:5px}.field input,.field select{width:100%;padding:10px;border:1px solid #dadce0;border-radius:6px;font-size:14px}.field input[type=color]{width:56px;height:38px;padding:3px;cursor:pointer}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
 </style>
 </head>
@@ -214,18 +219,18 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 <div class="modal" id="modal">
 <div class="box">
 <h2 id="modalTitle">작품 추가</h2>
-<div class="field"><label>작품명</label><input id="name" placeholder="예: 작품 A"></div>
+<div class="mRow"><div class="field" style="flex:1"><label>작품명</label><input id="name" placeholder="예: 작품 A"></div><div class="field" style="flex:none"><label>색상</label><input id="color" type="color" value="#d2e3fc"></div></div>
 <div class="field"><label>정식 제목 <span style="color:#999">(슬랙 알림에 쓰여요 · 비우면 작품명 그대로)</span></label><input id="fullTitle" placeholder="예: 숨어드는 별"></div>
-<div class="field"><label>연재 시작일 <span style="color:#777">(이 날짜 이후 첫 연재 요일부터 시작)</span></label><input id="start" type="date" onchange="updatePreview()" oninput="updatePreview()"></div>
-<div class="field"><label>시작 회차</label><input id="episode" type="number" min="1" value="1" placeholder="예: 1"></div><div class="field"><label>완결 회차 <span style="color:#777">(완결작이 아니면 비워두세요)</span></label><input id="finalEpisode" type="number" min="1" placeholder="예: 50"></div>
-<div class="field"><label>연재 요일</label><select id="weekday" onchange="updatePreview()"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div>
-<div class="field"><label>마감 기준</label><select id="deadline" onchange="updatePreview()"><option value="same">연재일에 마감</option><option value="prev1">연재 1일 전 마감</option><option value="prev2">연재 2일 전 마감</option><option value="prev3">연재 3일 전 마감</option></select></div>
-<div class="dateHint" id="schedulePreview" style="margin:-4px 0 8px;padding:8px 10px;background:#f8f9fa;border-radius:6px;font-size:12px"></div>
-<div class="field"><label>연재 주기</label>
-<div style="display:flex;gap:8px;align-items:center">
-<input id="cycle" type="number" min="1" value="4" style="width:90px"> <span>주 연재 +</span>
-<input id="breakWeeks" type="number" min="0" value="1" style="width:90px"> <span>주 휴재</span>
-</div></div>
+<div class="mSec"><div class="mSecT">📅 연재</div>
+ <div class="mRow"><div class="field" style="flex:1.5"><label>연재 시작일</label><input id="start" type="date" onchange="updatePreview()" oninput="updatePreview()"></div><div class="field" style="flex:1"><label>시작 회차</label><input id="episode" type="number" min="1" value="1" oninput="updatePreview()"></div><div class="field" style="flex:1"><label>완결 회차 <span style="color:#999">(선택)</span></label><input id="finalEpisode" type="number" min="1" placeholder="비우면 계속" oninput="updatePreview()"></div></div>
+ <div class="mRow"><div class="field" style="flex:1"><label>연재 요일</label><select id="weekday" onchange="updatePreview()"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div><div class="field" style="flex:1"><label>마감</label><select id="deadline" onchange="updatePreview()"><option value="same">연재일에 마감</option><option value="prev1">연재 1일 전 마감</option><option value="prev2">연재 2일 전 마감</option><option value="prev3">연재 3일 전 마감</option></select></div></div>
+ <div class="field"><label>정기 휴재</label><div style="display:flex;gap:6px;align-items:center;font-size:13px"><input id="cycle" type="number" min="1" value="4" style="width:64px" oninput="updatePreview()"> <span>주 연재하고</span> <input id="breakWeeks" type="number" min="0" value="1" style="width:64px" oninput="updatePreview()"> <span>주 쉬기 <span style="color:#999">(0 = 정기 휴재 없음)</span></span></div></div>
+</div>
+<div class="mSec"><div class="mSecT">⏸ 긴 휴재 <span class="mSecH">시즌 휴재처럼 쉬었다가 다시 연재할 때 · 몇 화를 언제부터 다시 하는지만 적어요</span></div>
+ <div id="resumeRows"></div>
+ <button type="button" class="btn" style="padding:6px 12px;font-size:12px" onclick="addResumeRow()">＋ 휴재 넣기</button>
+</div>
+<div class="dateHint" id="schedulePreview" style="margin:4px 0 8px;padding:8px 10px;background:#f8f9fa;border-radius:6px;font-size:12px"></div>
 <div class="authorBox">
  <div class="authorHead"><input id="aEnabled" type="checkbox" onchange="toggleAuthorFields()"><label for="aEnabled"><h4>✍ 작가님 최종고 마감 일정</h4></label></div>
  <div id="authorFields" style="display:none">
@@ -246,7 +251,6 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
   <div class="dateHint" id="authorPreview" style="margin:0;padding:8px 10px;background:#fff;border-radius:6px;font-size:12px"></div>
  </div>
 </div>
-<div class="field"><label>색상</label><input id="color" type="color" value="#d2e3fc"></div>
 <input id="editId" type="hidden"><div class="actions"><button class="btn" id="exportFromModalBtn" onclick="exportFromModal()" style="margin-right:auto" title="작가님께 보낼 공유용 일정 링크 만들기 (저장된 일정 기준)">공유용 추출</button><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" id="saveWorkBtn" onclick="saveWork()">추가</button></div>
 </div></div>
 
@@ -375,7 +379,7 @@ function normAuthor(a){
  return {enabled:!!a.enabled,start:a.start||'',episode:+a.episode||1,endEpisode:(+a.endEpisode>0?+a.endEpisode:null),interval:clamp(a.interval,1,20,7),mode:normRule(a).mode,count:normRule(a).count,changes:Array.isArray(a.changes)?a.changes:[],shifts:Array.isArray(a.shifts)?a.shifts:[]};
 }
 function normWork(w){
- const o={...w,breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author:normAuthor(w.author)};
+ const o={...w,resumes:Array.isArray(w.resumes)?w.resumes.filter(r=>r&&r.ep&&r.date):[],breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author:normAuthor(w.author)};
  // 예전 방식의 '함께 밀기'는 연재일까지 밀었으므로, 보이는 일정이 바뀌지 않게 연재일 밀림(releaseShifts)으로 옮김. 이후 '함께 밀기'는 마감만 옮김
  if(o.shiftModel!==2){ if(o.shifts.length){o.releaseShifts=o.releaseShifts.concat(o.shifts.map(x=>({...x,legacy:true})));o.shifts=[];} o.shiftModel=2; }
  return o;
@@ -420,7 +424,8 @@ function getFormData(){
   count:clamp(document.getElementById('aCount').value,1,10,1),
   changes:readChanges()
  };
- return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author};
+ const resumes=[...document.querySelectorAll('#resumeRows .rsRow')].map(r=>({ep:+r.querySelector('.rsEp').value,date:r.querySelector('.rsDate').value})).filter(r=>r.ep&&r.date).sort((a,b)=>a.ep-b.ep);
+ return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author,resumes};
 }
 function openModal(work=null){
  document.getElementById('modal').classList.add('show');
@@ -438,6 +443,7 @@ function openModal(work=null){
  document.getElementById('cycle').value=work?.cycle||4;
  document.getElementById('breakWeeks').value=work?.breakWeeks??1;
  document.getElementById('color').value=work?.color||'#d2e3fc';
+ document.getElementById('resumeRows').innerHTML=''; (work?.resumes||[]).forEach(r=>addResumeRow(r.ep,r.date,true));
  // valueAsDate는 UTC 기준이라 한국 시간 새벽~오전 9시에 하루 전 날짜가 들어가는 문제가 있어 로컬 날짜로 직접 지정
  if(!work) document.getElementById('start').value=key(new Date());
  const a=normAuthor(work?.author);
@@ -465,11 +471,37 @@ function updatePreview(){
  const rel=calcFirstRelease(st,wd);
  const dl=new Date(rel); dl.setDate(dl.getDate()+off);
  box.innerHTML=`첫 연재일 <b>${fmtD(rel)}</b> → 첫 마감일 <b>${fmtD(dl)}</b>`;
+ // 지금 입력한 설정 그대로 앞으로의 일정을 미리 보여주기 (긴 휴재·정기 휴재 포함)
+ try{
+  const eid0=document.getElementById('editId').value, w0=eid0?works.find(x=>x.id===+eid0):null;
+  const fd=getFormData(), tw=normWork({...(w0||{}),...fd,id:w0?w0.id:-1});
+  const today=new Date();today.setHours(0,0,0,0); const lines=[]; let prev=null, shown=0;
+  for(let i=0;i<3000&&shown<10;i++){const s=episodeSchedule(tw,i); if(tw.finalEpisode&&s.ep>tw.finalEpisode){lines.push('<span class="now">— 완결</span>');break;}
+   const past=s.release<today; if(past&&i<2999){prev=s;continue;}
+   if(prev){const gap=Math.round((s.release-prev.release)/864e5/7)-1; if(gap>0){const g1=new Date(prev.release);g1.setDate(g1.getDate()+7);const g2=new Date(s.release);g2.setDate(g2.getDate()-1);lines.push(`<span class="gap">⏸ 휴재 ${gap}주 (${fmtMD(key(g1))} ~ ${fmtMD(key(g2))})</span>`);}}
+   const ov=w0&&overrides[w0.id+'_'+s.ep]; lines.push(`<b>${s.ep}화</b> ${fmtMD(key(s.release))} 연재 · 마감 ${fmtMD(ov||key(s.deadline))}`); prev=s; shown++;}
+  box.innerHTML+=`<div class="pvList"><b style="color:#202124">앞으로 일정 미리보기</b><br>${lines.join('<br>')}</div>`;
+  // 긴 휴재 줄마다 설명
+  document.querySelectorAll('#resumeRows .rsRow').forEach(r=>{const h=r.querySelector('.rsHint'),ep=+r.querySelector('.rsEp').value,dt=r.querySelector('.rsDate').value; if(!h)return;
+   if(!ep||!dt){h.textContent='다시 연재할 회차와 날짜를 넣어주세요';return;}
+   if(ep<=tw.episode){h.textContent='시작 회차보다 뒤 회차여야 해요';return;}
+   const a=episodeSchedule(tw,ep-1-tw.episode), b=episodeSchedule(tw,ep-tw.episode), gap=Math.round((b.release-a.release)/864e5/7)-1;
+   h.textContent=`${ep-1}화 ${fmtMD(key(a.release))}까지 연재 → ${gap>0?gap+'주 휴재':'휴재 없음'} → ${ep}화 ${fmtMD(key(b.release))} 재개`;});
+ }catch(e){}
  // 수정 중인 작품에 끌어서 밀어둔 일정이 남아 있으면 알려주기 (설정한 날짜와 실제 캘린더가 달라 보이는 원인)
  const eid=document.getElementById('editId').value, w=eid?works.find(x=>x.id===+eid):null;
  const n=w?((w.releaseShifts||[]).length+(w.shifts||[]).length):0;
  if(n){const ep=+document.getElementById('episode').value||1, rs=releaseShiftFor(w,ep), real=new Date(rel); real.setDate(real.getDate()+rs);
   box.innerHTML+=`<div style="margin-top:6px;color:#b45309">⚠ 캘린더에서 끌어서 밀어둔 일정이 <b>${n}건</b> 남아 있어요${rs?` · 그래서 실제 첫 연재일은 <b>${fmtD(real)}</b>`:''}. <button type="button" class="mini" style="margin-left:4px" onclick="clearWorkShifts(${w.id})">밀어둔 일정 지우기</button></div>`;}
+}
+function addResumeRow(ep,date,silent){
+ const box=document.getElementById('resumeRows'); if(!box) return;
+ if(ep==null){ // 기본값: 다음 연재 회차 + 2 (예: 이번 주·다음 주 연재하고 그 뒤부터 휴재)
+  try{const eid=document.getElementById('editId').value,w0=eid?works.find(x=>x.id===+eid):null,tw=normWork({...(w0||{}),...getFormData(),id:-1});const t=new Date();t.setHours(0,0,0,0);
+   for(let i=0;i<3000;i++){const s=episodeSchedule(tw,i);if(s.release>=t){ep=s.ep+2;break;}}}catch(e){}
+ }
+ box.insertAdjacentHTML('beforeend',`<div class="rsRow"><input class="rsEp" type="number" min="1" value="${ep||''}" oninput="updatePreview()"> 화를 <input class="rsDate" type="date" value="${date||''}" onchange="updatePreview()" oninput="updatePreview()"> 부터 다시 연재 <button type="button" class="mini" title="이 휴재 지우기" onclick="this.parentElement.remove();updatePreview()">×</button><div class="rsHint"></div></div>`);
+ if(!silent) updatePreview();
 }
 function clearWorkShifts(id){
  const w=works.find(x=>x.id===id); if(!w) return;
@@ -707,11 +739,14 @@ function deleteDateNote(){
 }
 
 
+function resumeFor(w,ep){return (w.resumes||[]).filter(r=>r&&r.date&&+r.ep>w.episode&&+r.ep<=ep).sort((a,b)=>a.ep-b.ep).pop()||null;}
 function shiftDaysFor(w,ep){
- return (w.shifts||[]).filter(sh=>sh.ep<=ep).reduce((sum,sh)=>sum+sh.days,0);
+ const rs=resumeFor(w,ep);
+ return (w.shifts||[]).filter(sh=>sh.ep<=ep&&(!rs||sh.ep>=rs.ep)).reduce((sum,sh)=>sum+sh.days,0);
 }
 function releaseShiftFor(w,ep){
- return (w.releaseShifts||[]).filter(sh=>sh.ep<=ep).reduce((sum,sh)=>sum+sh.days,0);
+ const rs=resumeFor(w,ep);
+ return (w.releaseShifts||[]).filter(sh=>sh.ep<=ep&&(!rs||sh.ep>=rs.ep)).reduce((sum,sh)=>sum+sh.days,0);
 }
 // 시작일 이후 '연재 요일'에 해당하는 첫 날짜 (연재 요일 설정을 실제로 반영)
 function calcFirstRelease(startStr, weekday){
@@ -723,17 +758,21 @@ function firstReleaseDate(w){
  return calcFirstRelease(w.start, (w.weekday==null||w.weekday==='')?null:+w.weekday);
 }
 function episodeSchedule(w, episodeIndex){
- const cycleLen=w.cycle+(w.breakWeeks??1);
- const cycleNo=Math.floor(episodeIndex/w.cycle);
- const pos=episodeIndex%w.cycle;
  const ep=w.episode+episodeIndex;
- const release=firstReleaseDate(w);
+ // 긴 휴재 후 재개 지점이 있으면 그 날짜·회차부터 주기를 새로 셈
+ const rs=resumeFor(w,ep);
+ const base=rs?calcFirstRelease(rs.date,(w.weekday==null||w.weekday==='')?null:+w.weekday):firstReleaseDate(w);
+ const idx=ep-(rs?+rs.ep:w.episode);
+ const cycleLen=w.cycle+(w.breakWeeks??1);
+ const cycleNo=Math.floor(idx/w.cycle);
+ const pos=idx%w.cycle;
+ const release=new Date(base);
  release.setDate(release.getDate()+cycleNo*cycleLen*7+pos*7+releaseShiftFor(w,ep));
  // '이후 회차도 함께 밀기'(shifts)는 마감일만 밀고 연재일은 그대로 둠
  const offset={same:0,prev1:-1,prev2:-2,prev3:-3}[w.deadline]??0;
  const deadline=new Date(release);
  deadline.setDate(deadline.getDate()+offset+shiftDaysFor(w,ep));
- return {ep, release, deadline};
+ return {ep, release, deadline, pos};
 }
 // 작가 최종고 마감 일정: 첫 마감일부터 N일(1~20)마다 반복
 // 해당 회차에 적용되는 주기: 그 회차 이하의 마지막 '주기 변경' 값, 없으면 기본 주기
@@ -803,6 +842,16 @@ function repeatLabel(r){
  const base=r.type==='day'?(n===1?'매일':`${n}일마다`):r.type==='week'?(n===1?'매주':`${n}주마다`):(n===1?'매월':`${n}개월마다`);
  return base+(r.end==='count'?` · ${r.count}회`:r.end==='until'&&r.until?` · ~${r.until.slice(5).replace('-','/')}`:'');
 }
+// 연재와 연재 사이에 빈 주(정기 휴재·긴 휴재·밀기)를 휴재 날짜로
+function hiatusDates(w,from,to){
+ const out=[]; let prev=null;
+ for(let i=0;i<5000;i++){
+  const s=episodeSchedule(w,i); if(w.finalEpisode&&s.ep>w.finalEpisode)break;
+  if(prev){const d=new Date(prev);d.setDate(d.getDate()+7);for(;d<s.release;d.setDate(d.getDate()+7)){if(d>=from&&d<=to)out.push(key(d));}}
+  if(s.release>to)break; prev=s.release;
+ }
+ return out;
+}
 function makeDateMap(){
  const map={};
  // 달력은 항상 6줄(42칸)이라 앞뒤로 최대 2주가량 다른 달 날짜가 보일 수 있음
@@ -849,32 +898,7 @@ function makeDateMap(){
        (map[key(dd)]??=[]).push({w,s,type:'작가마감',overridden:!!ov});
      }
    }
-   if(showRelease){
-     for(let c=0;c<1000;c++){
-       const lastEp=w.episode+c*w.cycle+w.cycle-1;
-       if(w.finalEpisode && lastEp>=w.finalEpisode) break;
-       const base=firstReleaseDate(w);
-       base.setDate(base.getDate()+c*(w.cycle+(w.breakWeeks??1))*7+w.cycle*7+releaseShiftFor(w,lastEp));
-       if(base>limit) break;
-       for(let bw=0;bw<(w.breakWeeks??1);bw++){
-         const d=new Date(base); d.setDate(base.getDate()+bw*7);
-         if(d>=from&&d<=to){
-           (map[key(d)]??=[]).push({w,s:null,type:'휴재'});
-         }
-       }
-     }
-     // 연재일을 직접 밀어서 비게 된 날은 '휴재'로 표시
-     (w.releaseShifts||[]).filter(sh=>sh.days>0&&!sh.legacy).forEach(sh=>{
-       if(w.finalEpisode&&sh.ep>w.finalEpisode) return;
-       const idx=sh.ep-w.episode; if(idx<0) return;
-       const nr=episodeSchedule(w,idx).release, d=new Date(nr); d.setDate(d.getDate()-sh.days);
-       const fr=firstReleaseDate(w);
-       for(;d<nr;d.setDate(d.getDate()+7)){
-         if(d<from||d>to||d<fr) continue; const k=key(d);
-         if(!(map[k]||[]).some(x=>x.w===w&&(x.type==='연재'||x.type==='휴재'))) (map[k]??=[]).push({w,s:null,type:'휴재',manual:true});
-       }
-     });
-   }
+   if(showRelease) hiatusDates(w,from,to).forEach(k=>(map[k]??=[]).push({w,s:null,type:'휴재'}));
  });
  return map;
 }
@@ -1648,7 +1672,7 @@ function render(){
       // 정기휴재가 있는 작품은 이번 연재 묶음에서 몇 번째인지 작게 표시 (예: 3/5 → 휴재까지 2회 남음)
       let cyc='';
       if((item.w.breakWeeks??1)>0&&item.w.cycle>1){
-        const pos=((item.s.ep-item.w.episode)%item.w.cycle)+1, left=item.w.cycle-pos;
+        const pos=(item.s.pos??((item.s.ep-item.w.episode)%item.w.cycle))+1, left=item.w.cycle-pos;
         cyc=` <span class="cyc${left===0?' last':''}" title="${left?`정기휴재까지 ${left}회 남음`:'이번 회 다음은 정기휴재'}">${pos}/${item.w.cycle}</span>`;
       }
       ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 연재</span>${cyc}`;
@@ -1692,14 +1716,7 @@ function exportEvents(w,fromKey,toKey){
    const ov=overrides[w.id+'_a_'+s.ep]; ev.push(['a',s.ep,key(ov?dateOnly(ov):s.deadline)]);
   }
  }
- for(let c=0;c<1000;c++){
-  const lastEp=w.episode+c*w.cycle+w.cycle-1;
-  if(w.finalEpisode&&lastEp>=w.finalEpisode) break;
-  const base=firstReleaseDate(w);
-  base.setDate(base.getDate()+c*(w.cycle+(w.breakWeeks??1))*7+w.cycle*7+releaseShiftFor(w,lastEp));
-  if(base>to) break;
-  for(let bw=0;bw<(w.breakWeeks??1);bw++){const d=new Date(base);d.setDate(base.getDate()+bw*7);ev.push(['h',null,key(d)]);}
- }
+ hiatusDates(w,dateOnly(fromKey),to).forEach(k=>ev.push(['h',null,k]));
  return ev.filter(e=>e[2]>=fromKey&&e[2]<=toKey);
 }
 function exportDefaultEnd(w){
