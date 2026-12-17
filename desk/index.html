@@ -465,6 +465,17 @@ function updatePreview(){
  const rel=calcFirstRelease(st,wd);
  const dl=new Date(rel); dl.setDate(dl.getDate()+off);
  box.innerHTML=`첫 연재일 <b>${fmtD(rel)}</b> → 첫 마감일 <b>${fmtD(dl)}</b>`;
+ // 수정 중인 작품에 끌어서 밀어둔 일정이 남아 있으면 알려주기 (설정한 날짜와 실제 캘린더가 달라 보이는 원인)
+ const eid=document.getElementById('editId').value, w=eid?works.find(x=>x.id===+eid):null;
+ const n=w?((w.releaseShifts||[]).length+(w.shifts||[]).length):0;
+ if(n){const ep=+document.getElementById('episode').value||1, rs=releaseShiftFor(w,ep), real=new Date(rel); real.setDate(real.getDate()+rs);
+  box.innerHTML+=`<div style="margin-top:6px;color:#b45309">⚠ 캘린더에서 끌어서 밀어둔 일정이 <b>${n}건</b> 남아 있어요${rs?` · 그래서 실제 첫 연재일은 <b>${fmtD(real)}</b>`:''}. <button type="button" class="mini" style="margin-left:4px" onclick="clearWorkShifts(${w.id})">밀어둔 일정 지우기</button></div>`;}
+}
+function clearWorkShifts(id){
+ const w=works.find(x=>x.id===id); if(!w) return;
+ if(!confirm(`'${w.name}'에서 끌어서 밀어둔 일정(연재·마감 밀기)과 직접 옮긴 마감 날짜를 지울까요?\n지우면 작품 설정(시작일·주기)대로 깔끔하게 다시 계산돼요. (↶ 되돌리기 가능)`)) return;
+ w.shifts=[]; w.releaseShifts=[]; Object.keys(overrides).forEach(k=>{if(new RegExp('^'+id+'_\\d+$').test(k)) delete overrides[k];});
+ save(); saveOverrides(); render(); updatePreview(); toast(`'${w.name}' 밀어둔 일정을 지웠어요`);
 }
 function addChangeRow(ep,interval,silent,c){
  const box=document.getElementById('aChanges');
@@ -539,7 +550,13 @@ function saveWork(){
  if(editId){
    const id=+editId;
    const idx=works.findIndex(w=>w.id===id);
-   if(idx>=0) works[idx]={...works[idx],...data,author:{...data.author,shifts:works[idx].author?.shifts||[]}};
+   if(idx>=0){
+     const old=works[idx], n=(old.releaseShifts||[]).length+(old.shifts||[]).length;
+     works[idx]={...old,...data,author:{...data.author,shifts:old.author?.shifts||[]}};
+     if(n&&(old.start!==data.start||old.episode!==data.episode)&&confirm(`연재 시작일이나 시작 회차를 바꿨어요.\n예전에 캘린더에서 끌어서 밀어둔 일정 ${n}건도 같이 지울까요?\n(지우면 새 설정대로 깔끔하게 계산돼요 · 취소하면 밀어둔 만큼 그대로 더해져요)`)){
+       works[idx].shifts=[]; works[idx].releaseShifts=[]; Object.keys(overrides).forEach(k=>{if(new RegExp('^'+id+'_\\d+$').test(k)) delete overrides[k];}); saveOverrides();
+     }
+   }
  }else{
    works.push({id:Date.now(),...data,shiftModel:2,author:{...data.author,shifts:[]}});
  }
@@ -851,8 +868,9 @@ function makeDateMap(){
        if(w.finalEpisode&&sh.ep>w.finalEpisode) return;
        const idx=sh.ep-w.episode; if(idx<0) return;
        const nr=episodeSchedule(w,idx).release, d=new Date(nr); d.setDate(d.getDate()-sh.days);
+       const fr=firstReleaseDate(w);
        for(;d<nr;d.setDate(d.getDate()+7)){
-         if(d<from||d>to) continue; const k=key(d);
+         if(d<from||d>to||d<fr) continue; const k=key(d);
          if(!(map[k]||[]).some(x=>x.w===w&&(x.type==='연재'||x.type==='휴재'))) (map[k]??=[]).push({w,s:null,type:'휴재',manual:true});
        }
      });
