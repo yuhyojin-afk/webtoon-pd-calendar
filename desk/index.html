@@ -623,7 +623,7 @@ let showDateNotes = false; // 기본값: 날짜 메모 숨김
 const FILTER_KEY='workCalendarFilterV1';
 let selectedWorks=new Set((()=>{try{return JSON.parse(localStorage.getItem(FILTER_KEY)||'[]');}catch(e){return [];}})());
 function saveFilter(){try{localStorage.setItem(FILTER_KEY,JSON.stringify([...selectedWorks]));}catch(e){}}
-function cleanFilter(){const ids=new Set(works.map(w=>w.id));[...selectedWorks].forEach(id=>{if(!ids.has(id))selectedWorks.delete(id);});}
+function cleanFilter(){const ids=new Set(works.map(w=>w.id));[...selectedWorks].forEach(id=>{if(id!=='personal'&&!ids.has(id))selectedWorks.delete(id);});}
 function isVisible(w){return !w.archived&&(selectedWorks.size===0||selectedWorks.has(w.id));}
 function toggleFilterWork(id){if(selectedWorks.has(id))selectedWorks.delete(id);else selectedWorks.add(id);saveFilter();render();renderFilterList();}
 function clearFilter(){selectedWorks.clear();saveFilter();render();renderFilterList();}
@@ -633,13 +633,15 @@ function renderFilterList(){
  const box=document.getElementById('workFilterList'); if(!box)return;
  const q=(document.getElementById('workFilterSearch').value||'').trim().toLowerCase();
  const list=works.filter(w=>!w.archived&&(!q||w.name.toLowerCase().includes(q)));
- box.innerHTML=list.length?list.map(w=>`<label class="fItem"><input type="checkbox" ${selectedWorks.has(w.id)?'checked':''} onchange="toggleFilterWork(${w.id})"><span class="chip" style="background:${w.color}">${esc(w.name)}</span></label>`).join(''):'<div style="font-size:12px;color:#888;padding:8px">일치하는 작품이 없습니다.</div>';
+ // '개인 일정'도 작품처럼 골라 볼 수 있게 맨 위에
+ const pItem=(!q||'개인 일정'.includes(q))?`<label class="fItem"><input type="checkbox" ${selectedWorks.has('personal')?'checked':''} onchange="toggleFilterWork('personal')"><span class="chip" style="background:#efe9f8;color:#5b3a99">개인 일정</span></label>`:'';
+ box.innerHTML=pItem+(list.length?list.map(w=>`<label class="fItem"><input type="checkbox" ${selectedWorks.has(w.id)?'checked':''} onchange="toggleFilterWork(${w.id})"><span class="chip" style="background:${w.color}">${esc(w.name)}</span></label>`).join(''):'<div style="font-size:12px;color:#888;padding:8px">일치하는 작품이 없습니다.</div>');
 }
 function renderFilterBtn(){
  const b=document.getElementById('workFilterBtn'); if(!b)return;
- const sel=works.filter(w=>selectedWorks.has(w.id));
+ const sel=(selectedWorks.has('personal')?['개인 일정']:[]).concat(works.filter(w=>selectedWorks.has(w.id)).map(w=>w.name));
  b.classList.toggle('filtered',sel.length>0);
- b.textContent=sel.length?`☰ 작품명: ${sel[0].name}${sel.length>1?` 외 ${sel.length-1}`:''} ▾`:'☰ 작품명 ▾';
+ b.textContent=sel.length?`☰ 작품명: ${sel[0]}${sel.length>1?` 외 ${sel.length-1}`:''} ▾`:'☰ 작품명 ▾';
 }
 // 작품 메모 패널 전체 열기/닫기
 const NOTES_PANEL_KEY='workCalendarNotesPanelV1';
@@ -866,6 +868,7 @@ function makeDateMap(){
   Object.values(events).forEach(ev=>{
    const w=ev.workId?works.find(x=>x.id===ev.workId):null;
    if(ev.workId&&(!w||!isVisible(w))) return;
+   if(!ev.workId&&!(selectedWorks.size===0||selectedWorks.has('personal'))) return;
    eventOccurrences(ev,fk,tk).forEach(k=>(map[k]??=[]).push({type:'임의',ev,w,date:k}));
   });
  }
