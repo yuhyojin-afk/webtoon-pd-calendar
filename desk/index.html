@@ -127,6 +127,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 .notePop .h{font-size:11px;color:#9aa0a6;margin-top:6px}
 .notePeek{display:none;position:fixed;z-index:55;max-width:240px;background:#fffbe6;border:1px solid #f4d06f;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.12);padding:8px 10px;font-size:13px;color:#3c3c3c;white-space:pre-wrap;word-break:break-word;pointer-events:none}.cell.dragover{background:#e8f0fe}.event.dragging{opacity:.4}.event[draggable="true"]{cursor:grab}.num{font-size:12px;color:#5f6368;margin:2px 4px 5px}.num.today{background:#1a73e8;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;padding:5px 0;margin:0 0 4px 2px}.event{font-size:11px;border-radius:4px;padding:4px 6px;margin:2px 0;line-height:1.25;color:#202124;white-space:nowrap;overflow:hidden}.event .small{font-size:10px;color:#555}.empty{background:#f8f9fa}.legend{font-size:11px;color:#666;margin-top:12px;line-height:1.5}
 .dateHint{font-size:13px;color:#5f6368;margin-bottom:14px;line-height:1.6}.dateHint b{color:#202124}.checkRow{display:flex;align-items:flex-start;gap:8px;margin:14px 0;padding:10px;background:#f8f9fa;border-radius:8px}.checkRow input{margin-top:3px}.checkRow .ct{font-size:13px;line-height:1.5}.checkRow .ct small{color:#5f6368;display:block;margin-top:2px}
+.aTabs{display:flex;gap:6px;align-items:center;margin-bottom:8px}.aTabs button{border:1px solid #f4c7a1;background:#fff;border-radius:14px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer;color:#8a5a2b}.aTabs button.on{background:#e8710a;border-color:#e8710a;color:#fff;font-weight:700}
 .authorBox{margin-top:16px;padding:12px;border:1px solid #f4c7a1;background:#fff8f1;border-radius:10px}.authorBox h4{margin:0;font-size:14px;color:#b45309}.authorBox .field label{color:#8a5a2b}.authorHead{display:flex;align-items:center;gap:8px}.authorHead input{width:auto}.event.author{background:#fff!important;border:1.5px dashed #e8710a}
 .chRow{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px}.chRow input{width:70px!important;padding:7px!important}
 .syncBtn{border:1px solid #dadce0;background:#fff;border-radius:18px;padding:7px 12px;cursor:pointer;font-size:12px;font-weight:600}.syncBtn:hover{background:#f1f3f4}.syncDot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
@@ -232,8 +233,10 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 </div>
 <div class="dateHint" id="schedulePreview" style="margin:4px 0 8px;padding:8px 10px;background:#f8f9fa;border-radius:6px;font-size:12px"></div>
 <div class="authorBox">
- <div class="authorHead"><input id="aEnabled" type="checkbox" onchange="toggleAuthorFields()"><label for="aEnabled"><h4>✍ 작가님 최종고 마감 일정</h4></label></div>
+ <div class="aTabs"><button type="button" id="aTab_a" onclick="authorTab('a')">작가 1</button><button type="button" id="aTab_b" onclick="authorTab('b')">작가 2</button><span style="font-size:11px;color:#999">글·그림 작가가 따로 마감하면 둘 다 켜요</span></div>
+ <div class="authorHead"><input id="aEnabled" type="checkbox" onchange="toggleAuthorFields()"><label for="aEnabled"><h4 id="aHeadTitle">✍ 작가님 최종고 마감 일정</h4></label></div>
  <div id="authorFields" style="display:none">
+  <div class="field"><label>이 작가 이름 <span style="color:#999">(예: 글, 그림 · 캘린더에 '✍ 그림 최종고'처럼 표시 · 비우면 '작가')</span></label><input id="aLabel" placeholder="예: 그림" oninput="authorTabsRefresh()"></div>
   <div class="field"><label>작가 첫 마감일 <span style="color:#999">(이 날짜가 시작 회차의 마감일)</span></label><input id="aStart" type="date" onchange="updateAuthorPreview()" oninput="updateAuthorPreview()"></div>
   <div class="field"><label>시작 회차</label><input id="aEpisode" type="number" min="1" value="1" oninput="updateAuthorPreview()"></div>
   <div class="field"><label>작가 최종고 마지막 회차 <span style="color:#999">(선택 · 이 회차까지만 표시 · 비우면 계속 이어짐)</span></label><input id="aEnd" type="number" min="1" placeholder="예: 75" oninput="updateAuthorPreview()"></div>
@@ -374,12 +377,17 @@ function normRule(x){
  const count=x.mode==='monthly'?Math.max(1,(x.days||[]).length):clamp(x.count,1,10,1);
  return {mode,count,interval:clamp(x.interval,1,20,7)};
 }
+// 작가 최종고 마감은 2개까지 (예: 글 작가 / 그림 작가) — 'a'=작가 1(w.author), 'b'=작가 2(w.author2)
+const AKS=['a','b'];
+function authorOf(w,ak){return ak==='b'?w.author2:w.author;}
+function akLabel(w,ak){const a=authorOf(w,ak);return a&&a.label?String(a.label).trim():'';}
+function akTitle(w,ak){const l=akLabel(w,ak);return l?l+' 최종고':'작가 최종고';}
 function normAuthor(a){
  if(!a)return {enabled:false,start:'',episode:1,endEpisode:null,interval:7,changes:[],shifts:[]};
- return {enabled:!!a.enabled,start:a.start||'',episode:+a.episode||1,endEpisode:(+a.endEpisode>0?+a.endEpisode:null),interval:clamp(a.interval,1,20,7),mode:normRule(a).mode,count:normRule(a).count,changes:Array.isArray(a.changes)?a.changes:[],shifts:Array.isArray(a.shifts)?a.shifts:[]};
+ return {label:String(a.label||''),enabled:!!a.enabled,start:a.start||'',episode:+a.episode||1,endEpisode:(+a.endEpisode>0?+a.endEpisode:null),interval:clamp(a.interval,1,20,7),mode:normRule(a).mode,count:normRule(a).count,changes:Array.isArray(a.changes)?a.changes:[],shifts:Array.isArray(a.shifts)?a.shifts:[]};
 }
 function normWork(w){
- const o={...w,resumes:Array.isArray(w.resumes)?w.resumes.filter(r=>r&&r.ep&&r.date):[],breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author:normAuthor(w.author)};
+ const o={...w,resumes:Array.isArray(w.resumes)?w.resumes.filter(r=>r&&r.ep&&r.date):[],breakWeeks:(w.breakWeeks===0?0:Math.max(1,+w.breakWeeks||1)),shifts:Array.isArray(w.shifts)?w.shifts:[],releaseShifts:Array.isArray(w.releaseShifts)?w.releaseShifts:[],author2:normAuthor(w.author2),author:normAuthor(w.author)};
  // 예전 방식의 '함께 밀기'는 연재일까지 밀었으므로, 보이는 일정이 바뀌지 않게 연재일 밀림(releaseShifts)으로 옮김. 이후 '함께 밀기'는 마감만 옮김
  if(o.shiftModel!==2){ if(o.shifts.length){o.releaseShifts=o.releaseShifts.concat(o.shifts.map(x=>({...x,legacy:true})));o.shifts=[];} o.shiftModel=2; }
  return o;
@@ -414,18 +422,9 @@ function getFormData(){
  const cycle=Math.max(1,+document.getElementById('cycle').value||1);
  const breakWeeks=Math.max(0,+document.getElementById('breakWeeks').value||0);
  const color=document.getElementById('color').value;
- const author={
-  enabled:document.getElementById('aEnabled').checked,
-  start:document.getElementById('aStart').value,
-  episode:+document.getElementById('aEpisode').value||1,
-  endEpisode:(+document.getElementById('aEnd').value>0?+document.getElementById('aEnd').value:null),
-  interval:clamp(document.getElementById('aInterval').value,1,20,7),
-  mode:document.getElementById('aMode').value,
-  count:clamp(document.getElementById('aCount').value,1,10,1),
-  changes:readChanges()
- };
+ mAuth[mAk]=readAuthorFields(); const author=mAuth.a, author2=mAuth.b;
  const resumes=[...document.querySelectorAll('#resumeRows .rsRow')].map(r=>({ep:+r.querySelector('.rsEp').value,date:r.querySelector('.rsDate').value})).filter(r=>r.ep&&r.date).sort((a,b)=>a.ep-b.ep);
- return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author,resumes};
+ return {name,fullTitle,start,episode,finalEpisode,weekday,deadline,cycle,breakWeeks,color,author,author2,resumes};
 }
 function openModal(work=null){
  document.getElementById('modal').classList.add('show');
@@ -446,18 +445,8 @@ function openModal(work=null){
  document.getElementById('resumeRows').innerHTML=''; (work?.resumes||[]).forEach(r=>addResumeRow(r.ep,r.date,true));
  // valueAsDate는 UTC 기준이라 한국 시간 새벽~오전 9시에 하루 전 날짜가 들어가는 문제가 있어 로컬 날짜로 직접 지정
  if(!work) document.getElementById('start').value=key(new Date());
- const a=normAuthor(work?.author);
- document.getElementById('aEnabled').checked=a.enabled;
- document.getElementById('aStart').value=a.start||document.getElementById('start').value;
- document.getElementById('aEpisode').value=a.enabled?a.episode:(work?.episode||1);
- document.getElementById('aInterval').value=a.interval;
- document.getElementById('aEnd').value=a.endEpisode||'';
- document.getElementById('aChanges').innerHTML='';
- document.getElementById('aMode').value=normRule(a).mode;
- document.getElementById('aCount').value=normRule(a).count;
- a.changes.forEach(c=>addChangeRow(c.ep,c.interval,true,c));
- toggleAMode(true);
- toggleAuthorFields();
+ mAuth={a:normAuthor(work?.author),b:normAuthor(work?.author2)}; mAk='a'; mAuthFallbackEp=work?.episode||1;
+ fillAuthorFields(mAuth.a); authorTabsRefresh();
  updatePreview();
 }
 const DOW_KR=['일','월','화','수','목','금','토'];
@@ -545,7 +534,40 @@ function readChanges(){
  });
  return Object.keys(m).map(Number).sort((x,y)=>x-y).map(ep=>m[ep]);
 }
+var mAuth={a:null,b:null}, mAk='a', mAuthFallbackEp=1;
+function readAuthorFields(){return {
+  label:(document.getElementById('aLabel').value||'').trim(),
+  enabled:document.getElementById('aEnabled').checked,
+  start:document.getElementById('aStart').value,
+  episode:+document.getElementById('aEpisode').value||1,
+  endEpisode:(+document.getElementById('aEnd').value>0?+document.getElementById('aEnd').value:null),
+  interval:clamp(document.getElementById('aInterval').value,1,20,7),
+  mode:document.getElementById('aMode').value,
+  count:clamp(document.getElementById('aCount').value,1,10,1),
+  changes:readChanges()};}
+function fillAuthorFields(a){
+ a=normAuthor(a);
+ document.getElementById('aLabel').value=a.label||'';
+ document.getElementById('aEnabled').checked=a.enabled;
+ document.getElementById('aStart').value=a.start||document.getElementById('start').value;
+ document.getElementById('aEpisode').value=a.enabled?a.episode:mAuthFallbackEp;
+ document.getElementById('aInterval').value=a.interval;
+ document.getElementById('aEnd').value=a.endEpisode||'';
+ document.getElementById('aChanges').innerHTML='';
+ document.getElementById('aMode').value=normRule(a).mode;
+ document.getElementById('aCount').value=normRule(a).count;
+ a.changes.forEach(c=>addChangeRow(c.ep,c.interval,true,c));
+ toggleAMode(true);
+ toggleAuthorFields();
+}
+function authorTab(ak){if(ak===mAk)return;const keepShifts=x=>x;mAuth[mAk]={...(mAuth[mAk]||{}),...readAuthorFields()};mAk=ak;fillAuthorFields(mAuth[ak]);authorTabsRefresh();}
+function authorTabsRefresh(){
+ const cur=readAuthorFields();
+ AKS.forEach((k,i)=>{const b=document.getElementById('aTab_'+k);if(!b)return;const a=k===mAk?cur:normAuthor(mAuth[k]);b.classList.toggle('on',k===mAk);b.textContent=`작가 ${i+1}${a.label?' · '+a.label:''}${a.enabled?' ✓':''}`;});
+ const h=document.getElementById('aHeadTitle'); if(h) h.textContent=`✍ ${cur.label?cur.label+' 작가':'작가님'} 최종고 마감 일정`;
+}
 function toggleAuthorFields(){
+ if(typeof authorTabsRefresh==='function'&&document.getElementById('aTab_a')) setTimeout(authorTabsRefresh,0);
  document.getElementById('authorFields').style.display=document.getElementById('aEnabled').checked?'':'none';
  updateAuthorPreview();
 }
@@ -577,26 +599,26 @@ function updateAuthorPreview(){
 function saveWork(){
  const data=getFormData();
  if(!data.name||!data.start){alert('작품명과 시작일을 입력해주세요.');return;}
- if(data.author.enabled&&!data.author.start){alert('작가 마감 시작일을 입력해주세요.');return;}
+ if((data.author.enabled&&!data.author.start)||(data.author2&&data.author2.enabled&&!data.author2.start)){alert('작가 마감 시작일을 입력해주세요.');return;}
  const editId=document.getElementById('editId').value;
  if(editId){
    const id=+editId;
    const idx=works.findIndex(w=>w.id===id);
    if(idx>=0){
      const old=works[idx], n=(old.releaseShifts||[]).length+(old.shifts||[]).length;
-     works[idx]={...old,...data,author:{...data.author,shifts:old.author?.shifts||[]}};
+     works[idx]={...old,...data,author:{...data.author,shifts:old.author?.shifts||[]},author2:{...data.author2,shifts:old.author2?.shifts||[]}};
      if(n&&(old.start!==data.start||old.episode!==data.episode)&&confirm(`연재 시작일이나 시작 회차를 바꿨어요.\n예전에 캘린더에서 끌어서 밀어둔 일정 ${n}건도 같이 지울까요?\n(지우면 새 설정대로 깔끔하게 계산돼요 · 취소하면 밀어둔 만큼 그대로 더해져요)`)){
        works[idx].shifts=[]; works[idx].releaseShifts=[]; Object.keys(overrides).forEach(k=>{if(new RegExp('^'+id+'_\\d+$').test(k)) delete overrides[k];}); saveOverrides();
      }
    }
  }else{
-   works.push({id:Date.now(),...data,shiftModel:2,author:{...data.author,shifts:[]}});
+   works.push({id:Date.now(),...data,shiftModel:2,author:{...data.author,shifts:[]},author2:{...data.author2,shifts:[]}});
  }
  save();closeModal();render();
 }
 function duplicateWork(id){
  const w=works.find(x=>x.id===id); if(!w)return;
- const copy={...w,name:w.name+' (복사본)',author:{...normAuthor(w.author),shifts:[]},shares:[]};
+ const copy={...w,name:w.name+' (복사본)',author:{...normAuthor(w.author),shifts:[]},author2:{...normAuthor(w.author2),shifts:[]},shares:[]};
  openModal(copy);
  document.getElementById('editId').value='';
  document.getElementById('modalTitle').textContent='작품 추가';
@@ -797,8 +819,8 @@ function nextBatchDate(prev,r,anchorDay){
  const d=new Date(prev);d.setDate(d.getDate()+r.interval);return d;
 }
 const _asCache=new WeakMap();
-function authorSchedule(w, i){
- const a=w.author;
+function authorSchedule(w, i, ak){
+ const a=ak==='b'?w.author2:w.author;
  const ep=a.episode+i;
  // 앞 회차 날짜를 이어서 계산: 한 묶음(count편)은 같은 날, 묶음이 차면 다음 주기로 (같은 설정이면 결과 재사용)
  const sig=JSON.stringify([a.start,a.episode,a.interval,a.mode,a.count,a.days,a.changes]);
@@ -891,17 +913,17 @@ function makeDateMap(){
    }
    // Show the single original release weekday during each break cycle as 휴재,
    // only when the release view is enabled.
-   if(w.author&&w.author.enabled&&w.author.start){
+   AKS.forEach(ak=>{const a=authorOf(w,ak); if(!(a&&a.enabled&&a.start)) return;
      for(let i=0;i<5000;i++){
-       const s=authorSchedule(w,i);
+       const s=authorSchedule(w,i,ak);
        // 작가 마감은 완결 회차와 무관(휴재 중 세이브 원고). 작가 마지막 회차를 정했으면 거기까지만
-       if(w.author.endEpisode && s.ep>w.author.endEpisode) break;
+       if(a.endEpisode && s.ep>a.endEpisode) break;
        if(s.deadline>limit) break;
-       const ov=overrides[w.id+'_a_'+s.ep];
+       const ov=overrides[w.id+'_'+ak+'_'+s.ep];
        const dd=ov?dateOnly(ov):s.deadline;
-       (map[key(dd)]??=[]).push({w,s,type:'작가마감',overridden:!!ov});
+       (map[key(dd)]??=[]).push({w,s,type:'작가마감',ak,overridden:!!ov});
      }
-   }
+   });
    if(showRelease) hiatusInfo(w,from,to).forEach(h=>(map[h.k]??=[]).push({w,s:null,type:'휴재',next:h.next}));
  });
  return map;
@@ -911,13 +933,13 @@ let moveContext=null;
 // 마감을 끌어다 놓으면: '이 회차만' / '이후 회차도 함께' 중 고르는 작은 창 (앞으로 당기기도 같음)
 function hideDropPick(){document.getElementById('dropPick').classList.remove('show');}
 function showDropPick(item,toKey,e){
- const {w,s}=item, isA=item.type==='작가마감', oid=w.id+(isA?'_a_':'_')+s.ep;
+ const {w,s}=item, isA=item.type==='작가마감', ak=item.ak||'a', oid=w.id+(isA?'_'+ak+'_':'_')+s.ep;
  const fromKey=overrides[oid]||key(s.deadline), autoKey=key(s.deadline);
  if(toKey===fromKey) return;
  const days=Math.round((dateOnly(toKey)-dateOnly(fromKey))/864e5);
  const pick=document.getElementById('dropPick');
- document.getElementById('dropPickTitle').innerHTML=`<b>${esc(w.name)} ${s.ep}화 ${isA?'작가 최종고':'마감'}</b><br>${fmtD(dateOnly(fromKey))} → ${fmtD(dateOnly(toKey))} (${days>0?days+'일 밀기':(-days)+'일 당기기'})`;
- const apply=(cascade)=>{moveContext={workId:w.id,ep:s.ep,fromKey,autoKey,isA};document.getElementById('moveDate').value=toKey;document.getElementById('cascadeCheck').checked=cascade;hideDropPick();confirmMove();};
+ document.getElementById('dropPickTitle').innerHTML=`<b>${esc(w.name)} ${s.ep}화 ${isA?akTitle(w,ak):'마감'}</b><br>${fmtD(dateOnly(fromKey))} → ${fmtD(dateOnly(toKey))} (${days>0?days+'일 밀기':(-days)+'일 당기기'})`;
+ const apply=(cascade)=>{moveContext={workId:w.id,ep:s.ep,fromKey,autoKey,isA,ak};document.getElementById('moveDate').value=toKey;document.getElementById('cascadeCheck').checked=cascade;hideDropPick();confirmMove();};
  const box=document.getElementById('dropPickBtns'); box.innerHTML='';
  [['이 회차만 옮기기',false,''],[`${s.ep}화부터 이후 회차도 함께`,true,'p']].forEach(([t,c,cls])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=()=>apply(c);box.appendChild(b);});
  const cb=document.createElement('button');cb.type='button';cb.className='c';cb.textContent='취소';cb.onclick=hideDropPick;box.appendChild(cb);
@@ -992,11 +1014,11 @@ function moveEventByDrag(item,toKey){
 }
 function editDeadline(item,prefillKey){
  const {w,s}=item;
- const isA=item.type==='작가마감';
- const oid=w.id+(isA?'_a_':'_')+s.ep;
+ const isA=item.type==='작가마감', ak=item.ak||'a';
+ const oid=w.id+(isA?'_'+ak+'_':'_')+s.ep;
  const current=overrides[oid]||key(s.deadline);
- moveContext={workId:w.id,ep:s.ep,fromKey:current,autoKey:key(s.deadline),isA};
- document.getElementById('moveModalTitle').textContent=`${w.name} ${s.ep}화 ${isA?'작가 최종고 ':''}마감일 변경`;
+ moveContext={workId:w.id,ep:s.ep,fromKey:current,autoKey:key(s.deadline),isA,ak};
+ document.getElementById('moveModalTitle').textContent=`${w.name} ${s.ep}화 ${isA?akTitle(w,ak)+' ':''}마감일 변경`;
  document.getElementById('moveModalHint').innerHTML=`기본(자동) 마감일: <b>${key(s.deadline)}</b>${overrides[oid]?` · 현재 지정된 마감일: <b>${current}</b>`:''}`;
  document.getElementById('moveDate').value=prefillKey||current;
  document.getElementById('cascadeCheck').checked=!!prefillKey;
@@ -1005,17 +1027,17 @@ function editDeadline(item,prefillKey){
 function closeMoveModal(){document.getElementById('moveModal').classList.remove('show');moveContext=null;}
 function confirmMove(){
  if(!moveContext)return;
- const {workId,ep,fromKey,autoKey,isA}=moveContext;
+ const {workId,ep,fromKey,autoKey,isA}=moveContext, ak=moveContext.ak||'a';
  const toKey=document.getElementById('moveDate').value;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(toKey)){alert('올바른 날짜를 선택해주세요.');return;}
  const w=works.find(x=>x.id===workId); if(!w)return;
  const cascade=document.getElementById('cascadeCheck').checked;
- const oid=workId+(isA?'_a_':'_')+ep;
+ const oid=workId+(isA?'_'+ak+'_':'_')+ep;
  if(toKey===fromKey){closeMoveModal();return;}
  if(cascade){
    // 이미 개별 수정(override)된 회차여도, '자동 계산된 마감일' 기준으로 밀어야 새 날짜에 정확히 도착함
    const delta=Math.round((dateOnly(toKey)-dateOnly(autoKey))/86400000);
-   const tgt=isA?w.author:w;
+   const tgt=isA?authorOf(w,ak):w;
    if(delta!==0){ tgt.shifts=tgt.shifts||[]; tgt.shifts.push({ep,days:delta}); }
    delete overrides[oid];
    saveOverrides();
@@ -1028,7 +1050,7 @@ function confirmMove(){
 function resetShifts(id){
  const w=works.find(x=>x.id===id); if(!w)return;
  if(!confirm(`${w.name}의 밀린 일정을 모두 초기화하고 원래 자동 계산된 일정으로 되돌릴까요?`))return;
- w.shifts=[]; w.releaseShifts=[]; if(w.author) w.author.shifts=[]; save(); render();
+ w.shifts=[]; w.releaseShifts=[]; if(w.author) w.author.shifts=[]; if(w.author2) w.author2.shifts=[]; save(); render();
 }
 function toggleRelease(){
  showRelease=!showRelease;
@@ -1046,7 +1068,7 @@ function renderWorks(){
    ${esc(w.name)}<br><span style="color:#777;font-size:12px">${w.cycle}주+${w.breakWeeks??1}주 휴재</span>
   </label>
   <div class="work-actions">
-   ${((w.shifts&&w.shifts.length)||(w.releaseShifts&&w.releaseShifts.length)||(w.author?.shifts?.length))?`<button class="mini" onclick="resetShifts(${w.id})" title="밀린 일정 초기화">↺</button>`:''}
+   ${((w.shifts&&w.shifts.length)||(w.releaseShifts&&w.releaseShifts.length)||(w.author?.shifts?.length)||(w.author2?.shifts?.length))?`<button class="mini" onclick="resetShifts(${w.id})" title="밀린 일정 초기화">↺</button>`:''}
    <button class="mini" onclick="openModal(works.find(x=>x.id===${w.id}))" title="설정 수정">⚙</button>
    <button class="mini" onclick="duplicateWork(${w.id})" title="이 설정을 복사하여 새 작품 추가">⧉</button>
    ${w.archived?`<button class="mini" onclick="archiveWork(${w.id},false)" title="보관함에서 꺼내기">📤</button>`:`<button class="mini" onclick="archiveWork(${w.id},true)" title="보관하기 (연재 완료 등 · 캘린더에서 숨김)">📦</button>`}
@@ -1166,7 +1188,7 @@ function tdCalendarDue(ahead){
  const ud=new Date();ud.setDate(ud.getDate()+(ahead||0));const until=key(ud);
  works.forEach(w=>{if(w.archived)return;
   for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)break;const ov=overrides[w.id+'_'+s.ep];const k=ov||key(s.deadline);if(key(s.deadline)>until&&k>until&&key(s.release)>until)break;if(k>=fk&&k<=until&&!completed[w.id+'_'+s.ep])out.push({w,ep:s.ep,k,kind:'pd'});}
-  const a=w.author; if(a&&a.enabled&&a.start){for(let i=0;i<5000;i++){const s=authorSchedule(w,i);if(a.endEpisode&&s.ep>a.endEpisode)break;const ov=overrides[w.id+'_a_'+s.ep];const k=ov||key(s.deadline);if(key(s.deadline)>until&&k>until)break;if(k>=fk&&k<=until&&!completed[w.id+'_a_'+s.ep])out.push({w,ep:s.ep,k,kind:'author'});}}
+  AKS.forEach(ak=>{const a=authorOf(w,ak); if(a&&a.enabled&&a.start){for(let i=0;i<5000;i++){const s=authorSchedule(w,i,ak);if(a.endEpisode&&s.ep>a.endEpisode)break;const ov=overrides[w.id+'_'+ak+'_'+s.ep];const k=ov||key(s.deadline);if(key(s.deadline)>until&&k>until)break;if(k>=fk&&k<=until&&!completed[w.id+'_'+ak+'_'+s.ep])out.push({w,ep:s.ep,k,kind:'author',ak});}}});
  });
  return out.sort((x,y)=>x.k<y.k?-1:1);
 }
@@ -1302,7 +1324,7 @@ function renderSideDue(){
  if(!items.length){box.innerHTML='<div class="sdEmpty">7일 안에 남은 마감이 없어요 🎉</div>';return;}
  const groups={}; items.forEach(x=>{const g=x.k<today?'over':x.k;(groups[g]=groups[g]||[]).push(x);});
  const order=Object.keys(groups).sort((a,b)=>a==='over'?-1:b==='over'?1:(a<b?-1:1));
- box.innerHTML=order.map(g=>`<div class="sdDay ${g==='over'?'over':g===today?'today':''}">${g==='over'?'⏰ 지난 마감 (체크 안 함)':(g===today?'오늘 · ':'')+fmtMD(g)}</div>`+groups[g].map(x=>`<div class="sdRow"><input type="checkbox" onchange="toggleDone(${x.w.id},${x.kind==='pd'?x.ep:`'a_${x.ep}'`})" title="${x.kind==='pd'?'최종원고 마감 체크 (슬랙 알림)':'작가 최종고 체크'}"><span class="dot" style="background:${x.w.color}"></span><span class="tx">${esc(x.w.name)} ${x.ep}화${g==='over'?` <span style="color:#c5221f;font-size:11px">${fmtMD(x.k)}</span>`:''}</span>${x.kind==='author'?'<span class="au">✍ 작가</span>':''}</div>`).join('')).join('');
+ box.innerHTML=order.map(g=>`<div class="sdDay ${g==='over'?'over':g===today?'today':''}">${g==='over'?'⏰ 지난 마감 (체크 안 함)':(g===today?'오늘 · ':'')+fmtMD(g)}</div>`+groups[g].map(x=>`<div class="sdRow"><input type="checkbox" onchange="toggleDone(${x.w.id},${x.kind==='pd'?x.ep:`'${x.ak||'a'}_${x.ep}'`})" title="${x.kind==='pd'?'최종원고 마감 체크 (슬랙 알림)':'작가 최종고 체크'}"><span class="dot" style="background:${x.w.color}"></span><span class="tx">${esc(x.w.name)} ${x.ep}화${g==='over'?` <span style="color:#c5221f;font-size:11px">${fmtMD(x.k)}</span>`:''}</span>${x.kind==='author'?`<span class="au">✍ ${esc(akLabel(x.w,x.ak)||'작가')}</span>`:''}</div>`).join('')).join('');
 }
 
 // ===== 원고 입고 채팅 (최초원고 → 원고 입고 현황 시트 · 노션 · 입고 메일) =====
@@ -1494,7 +1516,7 @@ function renderTodo(){
    <span class="tdText" contenteditable="true" spellcheck="false" onblur="tdEditText('${t.id}',this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(t.text)}</span>${t.from&&!t.done?`<span class="tdEp" title="못 끝내서 ${t.from}에서 넘어온 할 일" style="color:#b3540a">↪ ${+t.from.slice(5,7)}/${+t.from.slice(8)}부터</span>`:''}
    <input type="date" class="tdDate" value="${t.date}" onchange="if(this.value)tdUpdate('${t.id}',{date:this.value})" title="날짜 바꾸기">
    <button class="tdDel" onclick="tdDelete('${t.id}')" title="삭제">×</button></div>`;};
- const dueRow=x=>`<div class="tdRow auto ${x.k<today?'over':''}"><input type="checkbox" class="tdCk" onchange="toggleDone(${x.w.id},${x.kind==='pd'?x.ep:`'a_${x.ep}'`})" title="마감 완료 체크 (캘린더와 같아요)"><span class="tdWork" style="background:${x.w.color};cursor:default">${esc(x.w.fullTitle||x.w.name)}</span><span class="tdType" style="background:#e8f0fe;color:#1967d2;cursor:default">${x.kind==='pd'?'마감':'✍ 작가 최종고'}</span><span class="tdText" style="cursor:default">${x.ep}화 ${x.kind==='pd'?'마감':'작가 최종고 마감'}${x.k<today?' (지남)':''}</span><span class="tdEp">캘린더</span><span class="tdDate" style="width:auto">${fmtD(dateOnly(x.k))}</span></div>`;
+ const dueRow=x=>`<div class="tdRow auto ${x.k<today?'over':''}"><input type="checkbox" class="tdCk" onchange="toggleDone(${x.w.id},${x.kind==='pd'?x.ep:`'${x.ak||'a'}_${x.ep}'`})" title="마감 완료 체크 (캘린더와 같아요)"><span class="tdWork" style="background:${x.w.color};cursor:default">${esc(x.w.fullTitle||x.w.name)}</span><span class="tdType" style="background:#e8f0fe;color:#1967d2;cursor:default">${x.kind==='pd'?'마감':'✍ '+esc(akTitle(x.w,x.ak))}</span><span class="tdText" style="cursor:default">${x.ep}화 ${x.kind==='pd'?'마감':esc(akTitle(x.w,x.ak))+' 마감'}${x.k<today?' (지남)':''}</span><span class="tdEp">캘린더</span><span class="tdDate" style="width:auto">${fmtD(dateOnly(x.k))}</span></div>`;
  const sec=(title,arr,fn,color)=>arr.length?`<div class="tdSec" ${color?`style="color:${color}"`:''}>${title} <span class="n">${arr.length}</span></div>`+arr.map(fn).join(''):'';
  let html='';
  html+=sec('⏰ 지난 할 일',overdue,row,'#c5221f');
@@ -1702,8 +1724,9 @@ function render(){
       let ev=document.createElement('div');ev.className='event author';ev.style.borderLeft=`5px solid ${item.w.color}`;
       ev.style.cursor='grab';ev.title='작가 최종고 마감 · 드래그하거나 클릭해서 날짜를 바꿀 수 있습니다.';
       ev.draggable=true;
-      const ck=completed[item.w.id+'_a_'+item.s.ep]===true;
-      ev.innerHTML=`<div style="cursor:pointer"><input class="done" type="checkbox" ${ck?'checked':''} onclick="event.stopPropagation();toggleDone(${item.w.id},'a_${item.s.ep}')"> <b style="${ck?'text-decoration:line-through;opacity:.55':''}">✍ ${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 작가 최종고${item.overridden?' · 수정됨':''}${(item.w.author.shifts||[]).some(sh=>sh.ep<=item.s.ep)?' · 일정밀림':''}</span></div>`;
+      const ak=item.ak||'a', ck=completed[item.w.id+'_'+ak+'_'+item.s.ep]===true, lab=akLabel(item.w,ak);
+      if(ak==='b') ev.style.borderStyle='dotted';
+      ev.innerHTML=`<div style="cursor:pointer"><input class="done" type="checkbox" ${ck?'checked':''} onclick="event.stopPropagation();toggleDone(${item.w.id},'${ak}_${item.s.ep}')"> <b style="${ck?'text-decoration:line-through;opacity:.55':''}">✍ ${esc(item.w.name)}${lab?' · '+esc(lab):''}</b><br><span class="small">${item.s.ep}화 · ${esc(akTitle(item.w,ak))}${item.overridden?' · 수정됨':''}${((authorOf(item.w,ak)||{}).shifts||[]).some(sh=>sh.ep<=item.s.ep)?' · 일정밀림':''}</span></div>`;
       ev.onclick=(e)=>{if(e.target.tagName!=='INPUT') editDeadline(item)};
       ev.ondragstart=(e)=>{dragItem=item; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
       ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
@@ -1755,13 +1778,13 @@ function exportEvents(w,fromKey,toKey){
   const ov=overrides[w.id+'_'+s.ep];
   ev.push(['d',s.ep,key(ov?dateOnly(ov):s.deadline)]); ev.push(['r',s.ep,key(s.release)]);
  }
- const a=w.author;
+ AKS.forEach(ak=>{const a=authorOf(w,ak);
  if(a&&a.enabled&&a.start){
   for(let i=0;i<5000;i++){
-   const s=authorSchedule(w,i); if(a.endEpisode&&s.ep>a.endEpisode) break; if(s.deadline>to) break;
-   const ov=overrides[w.id+'_a_'+s.ep]; ev.push(['a',s.ep,key(ov?dateOnly(ov):s.deadline)]);
+   const s=authorSchedule(w,i,ak); if(a.endEpisode&&s.ep>a.endEpisode) break; if(s.deadline>to) break;
+   const ov=overrides[w.id+'_'+ak+'_'+s.ep]; ev.push(['a',s.ep,key(ov?dateOnly(ov):s.deadline)]);
   }
- }
+ }});
  hiatusDates(w,dateOnly(fromKey),to).forEach(k=>ev.push(['h',null,k]));
  return ev.filter(e=>e[2]>=fromKey&&e[2]<=toKey);
 }
