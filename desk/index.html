@@ -234,7 +234,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 <div class="dateHint" id="schedulePreview" style="margin:4px 0 8px;padding:8px 10px;background:#f8f9fa;border-radius:6px;font-size:12px"></div>
 <div class="authorBox">
  <div class="aTabs"><button type="button" id="aTab_a" onclick="authorTab('a')">작가 1</button><button type="button" id="aTab_b" onclick="authorTab('b')">작가 2</button><span style="font-size:11px;color:#999">글·그림 작가가 따로 마감하면 둘 다 켜요</span></div>
- <div class="authorHead"><input id="aEnabled" type="checkbox" onchange="toggleAuthorFields()"><label for="aEnabled"><h4 id="aHeadTitle">✍ 작가님 최종고 마감 일정</h4></label></div>
+ <div class="authorHead"><input id="aEnabled" type="checkbox" onchange="authorEnableChanged(this)"><label for="aEnabled"><h4 id="aHeadTitle">✍ 작가님 최종고 마감 일정</h4></label></div>
  <div id="authorFields" style="display:none">
   <div class="field"><label>이 작가 이름 <span style="color:#999">(예: 글, 그림 · 캘린더에 '✍ 그림 최종고'처럼 표시 · 비우면 '작가')</span></label><input id="aLabel" placeholder="예: 그림" oninput="authorTabsRefresh()"></div>
   <div class="field"><label>작가 첫 마감일 <span style="color:#999">(이 날짜가 시작 회차의 마감일)</span></label><input id="aStart" type="date" onchange="updateAuthorPreview()" oninput="updateAuthorPreview()"></div>
@@ -445,7 +445,7 @@ function openModal(work=null){
  document.getElementById('resumeRows').innerHTML=''; (work?.resumes||[]).forEach(r=>addResumeRow(r.ep,r.date,true));
  // valueAsDate는 UTC 기준이라 한국 시간 새벽~오전 9시에 하루 전 날짜가 들어가는 문제가 있어 로컬 날짜로 직접 지정
  if(!work) document.getElementById('start').value=key(new Date());
- mAuth={a:normAuthor(work?.author),b:normAuthor(work?.author2)}; mAk='a'; mAuthFallbackEp=work?.episode||1;
+ mAuth={a:normAuthor(work?.author),b:normAuthor(work?.author2)}; mAk='a'; mAuthReset={}; mAuthFallbackEp=work?.episode||1;
  fillAuthorFields(mAuth.a); authorTabsRefresh();
  updatePreview();
 }
@@ -534,7 +534,17 @@ function readChanges(){
  });
  return Object.keys(m).map(Number).sort((x,y)=>x-y).map(ep=>m[ep]);
 }
-var mAuth={a:null,b:null}, mAk='a', mAuthFallbackEp=1;
+var mAuth={a:null,b:null}, mAk='a', mAuthFallbackEp=1, mAuthReset={};
+// 체크를 끄면 이 작가 설정을 통째로 초기화 (저장할 때 옮긴 날짜·밀기·체크 기록까지 지움)
+function authorEnableChanged(cb){
+ if(!cb.checked){
+  const lab=(document.getElementById('aLabel').value||'').trim()||'이 작가';
+  if(confirm(`'${lab}' 최종고 마감을 끄고 설정을 완전히 초기화할까요?\n저장하면 이 작가의 마감 설정·직접 옮긴 날짜·체크 기록이 모두 지워져요.\n(취소하면 설정은 남겨두고 캘린더에서만 숨겨요)`)){
+   mAuthReset[mAk]=true; fillAuthorFields(null); authorTabsRefresh(); return;
+  }
+ } else delete mAuthReset[mAk];
+ toggleAuthorFields();
+}
 function readAuthorFields(){return {
   label:(document.getElementById('aLabel').value||'').trim(),
   enabled:document.getElementById('aEnabled').checked,
@@ -607,7 +617,8 @@ function saveWork(){
    if(idx>=0){
      const old=works[idx], n=(old.releaseShifts||[]).length+(old.shifts||[]).length;
      works[idx]={...old,...data,author:{...data.author,shifts:old.author?.shifts||[]},author2:{...data.author2,shifts:old.author2?.shifts||[]}};
-     AKS.forEach(ak=>{const oa=normAuthor(authorOf(old,ak)), na=authorOf(works[idx],ak);
+     AKS.forEach(ak=>{if(!mAuthReset[ak])return; const na=authorOf(works[idx],ak); if(na){na.shifts=[];} Object.keys(overrides).filter(k=>k.startsWith(id+'_'+ak+'_')).forEach(k=>delete overrides[k]); Object.keys(completed).filter(k=>k.startsWith(id+'_'+ak+'_')).forEach(k=>delete completed[k]); saveOverrides(); saveCompleted();});
+     AKS.forEach(ak=>{if(mAuthReset[ak])return; const oa=normAuthor(authorOf(old,ak)), na=authorOf(works[idx],ak);
       if(!na||!na.enabled||(oa.start===na.start&&oa.episode===na.episode&&oa.interval===na.interval&&oa.mode===na.mode&&oa.count===na.count))return;
       const ks=Object.keys(overrides).filter(k=>k.startsWith(id+'_'+ak+'_')), n=ks.length+(oa.shifts||[]).length;
       if(n&&confirm(`${na.label||'작가'} 최종고 설정을 바꿨어요.\n예전에 직접 옮겨 둔 ${na.label||'작가'} 마감 날짜(${n}건)도 지우고 새 설정대로 다시 계산할까요?\n(취소하면 옮겨 둔 날짜는 그대로 남아요)`)){ks.forEach(k=>delete overrides[k]);na.shifts=[];saveOverrides();}
