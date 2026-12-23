@@ -299,7 +299,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
   <small>작가 사정 등으로 이 회차부터 마감이 통째로 며칠 밀렸을 때 사용하세요. 이후 회차 마감도 같은 간격만큼 자동으로 밀립니다(연재일은 그대로). 체크 해제하면 이 회차만 바뀝니다.</small>
  </label>
 </div>
-<div class="actions"><button class="btn" onclick="closeMoveModal()">취소</button><button class="btn primary" onclick="confirmMove()">적용</button></div>
+<div class="actions"><button class="btn" id="moveResetBtn" style="margin-right:auto;display:none" onclick="resetMoveToAuto()" title="직접 옮긴 날짜를 지우고 작품 설정대로 계산된 날짜로 돌아가요">↺ 자동 날짜로</button><button class="btn" onclick="closeMoveModal()">취소</button><button class="btn primary" onclick="confirmMove()">적용</button></div>
 </div></div>
 
 <div class="notePop" id="notePop" role="dialog" aria-label="날짜 메모">
@@ -607,6 +607,11 @@ function saveWork(){
    if(idx>=0){
      const old=works[idx], n=(old.releaseShifts||[]).length+(old.shifts||[]).length;
      works[idx]={...old,...data,author:{...data.author,shifts:old.author?.shifts||[]},author2:{...data.author2,shifts:old.author2?.shifts||[]}};
+     AKS.forEach(ak=>{const oa=normAuthor(authorOf(old,ak)), na=authorOf(works[idx],ak);
+      if(!na||!na.enabled||(oa.start===na.start&&oa.episode===na.episode&&oa.interval===na.interval&&oa.mode===na.mode&&oa.count===na.count))return;
+      const ks=Object.keys(overrides).filter(k=>k.startsWith(id+'_'+ak+'_')), n=ks.length+(oa.shifts||[]).length;
+      if(n&&confirm(`${na.label||'작가'} 최종고 설정을 바꿨어요.\n예전에 직접 옮겨 둔 ${na.label||'작가'} 마감 날짜(${n}건)도 지우고 새 설정대로 다시 계산할까요?\n(취소하면 옮겨 둔 날짜는 그대로 남아요)`)){ks.forEach(k=>delete overrides[k]);na.shifts=[];saveOverrides();}
+     });
      if(n&&(old.start!==data.start||old.episode!==data.episode)&&confirm(`연재 시작일이나 시작 회차를 바꿨어요.\n예전에 캘린더에서 끌어서 밀어둔 일정 ${n}건도 같이 지울까요?\n(지우면 새 설정대로 깔끔하게 계산돼요 · 취소하면 밀어둔 만큼 그대로 더해져요)`)){
        works[idx].shifts=[]; works[idx].releaseShifts=[]; Object.keys(overrides).forEach(k=>{if(new RegExp('^'+id+'_\\d+$').test(k)) delete overrides[k];}); saveOverrides();
      }
@@ -1019,10 +1024,15 @@ function editDeadline(item,prefillKey){
  const current=overrides[oid]||key(s.deadline);
  moveContext={workId:w.id,ep:s.ep,fromKey:current,autoKey:key(s.deadline),isA,ak};
  document.getElementById('moveModalTitle').textContent=`${w.name} ${s.ep}화 ${isA?akTitle(w,ak)+' ':''}마감일 변경`;
- document.getElementById('moveModalHint').innerHTML=`기본(자동) 마감일: <b>${key(s.deadline)}</b>${overrides[oid]?` · 현재 지정된 마감일: <b>${current}</b>`:''}`;
+ document.getElementById('moveModalHint').innerHTML=`기본(자동) 마감일: <b>${key(s.deadline)}</b>${overrides[oid]?` · 현재 지정된 마감일: <b>${current}</b><br><span style="font-size:12px;color:#b45309">예전에 이 회차만 직접 옮겨 둔 날짜예요. 작품 설정을 바꿔도 이 날짜는 그대로 남아요.</span>`:''}`;
+ document.getElementById('moveResetBtn').style.display=overrides[oid]?'':'none';
  document.getElementById('moveDate').value=prefillKey||current;
  document.getElementById('cascadeCheck').checked=!!prefillKey;
  document.getElementById('moveModal').classList.add('show');
+}
+function resetMoveToAuto(){
+ if(!moveContext) return; const {workId,ep,isA}=moveContext, ak=moveContext.ak||'a';
+ delete overrides[workId+(isA?'_'+ak+'_':'_')+ep]; saveOverrides(); closeMoveModal(); render(); toast(`${ep}화를 자동 날짜로 되돌렸어요`);
 }
 function closeMoveModal(){document.getElementById('moveModal').classList.remove('show');moveContext=null;}
 function confirmMove(){
