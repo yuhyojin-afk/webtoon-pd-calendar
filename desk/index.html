@@ -845,15 +845,16 @@ function repeatLabel(r){
  return base+(r.end==='count'?` · ${r.count}회`:r.end==='until'&&r.until?` · ~${r.until.slice(5).replace('-','/')}`:'');
 }
 // 연재와 연재 사이에 빈 주(정기 휴재·긴 휴재·밀기)를 휴재 날짜로
-function hiatusDates(w,from,to){
+function hiatusInfo(w,from,to){
  const out=[]; let prev=null;
  for(let i=0;i<5000;i++){
   const s=episodeSchedule(w,i); if(w.finalEpisode&&s.ep>w.finalEpisode)break;
-  if(prev){const d=new Date(prev);d.setDate(d.getDate()+7);for(;d<s.release;d.setDate(d.getDate()+7)){if(d>=from&&d<=to)out.push(key(d));}}
+  if(prev){const d=new Date(prev);d.setDate(d.getDate()+7);for(;d<s.release;d.setDate(d.getDate()+7)){if(d>=from&&d<=to)out.push({k:key(d),next:s.ep});}}
   if(s.release>to)break; prev=s.release;
  }
  return out;
 }
+function hiatusDates(w,from,to){return hiatusInfo(w,from,to).map(x=>x.k);}
 function makeDateMap(){
  const map={};
  // 달력은 항상 6줄(42칸)이라 앞뒤로 최대 2주가량 다른 달 날짜가 보일 수 있음
@@ -901,7 +902,7 @@ function makeDateMap(){
        (map[key(dd)]??=[]).push({w,s,type:'작가마감',overridden:!!ov});
      }
    }
-   if(showRelease) hiatusDates(w,from,to).forEach(k=>(map[k]??=[]).push({w,s:null,type:'휴재'}));
+   if(showRelease) hiatusInfo(w,from,to).forEach(h=>(map[h.k]??=[]).push({w,s:null,type:'휴재',next:h.next}));
  });
  return map;
 }
@@ -937,13 +938,46 @@ function showReleasePick(item,toKey,e){
  let x=e.clientX+8,y=e.clientY+8; if(x+pick.offsetWidth>innerWidth-8)x=e.clientX-pick.offsetWidth-8; if(y+pick.offsetHeight>innerHeight-8)y=innerHeight-pick.offsetHeight-8;
  pick.style.left=Math.max(8,x)+'px'; pick.style.top=Math.max(8,y)+'px';
 }
-function applyReleaseShift(workId,ep,days){
+function applyReleaseShift(workId,ep,days,quiet){
  const w=works.find(x=>x.id===workId); if(!w||!days) return;
  w.releaseShifts=(w.releaseShifts||[]).concat([{ep,days}]);
  // 직접 날짜를 바꿔둔 마감도 같이 옮김
  Object.keys(overrides).forEach(k=>{const m=k.match(/^(\d+)_(\d+)$/);if(m&&+m[1]===w.id&&+m[2]>=ep){const d=dateOnly(overrides[k]);d.setDate(d.getDate()+days);overrides[k]=key(d);}});
+ if(quiet) return;
  save(); saveOverrides(); render();
  toast(`${w.name} ${ep}화부터 연재·마감을 ${Math.abs(days)}일 ${days>0?'미뤘어요':'당겼어요'} · 되돌리려면 다시 끌어다 놓거나 ↺`);
+}
+// ===== 휴재 넣기·빼기·옮기기 (연재일 밀기/당기기로 처리 → ↶ 되돌리기 가능) =====
+function showPick(e,title,btns){
+ const pick=document.getElementById('dropPick'); document.getElementById('dropPickTitle').innerHTML=title;
+ const box=document.getElementById('dropPickBtns'); box.innerHTML='';
+ btns.concat([['취소',null,'c']]).forEach(([t,fn,cls])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=()=>{hideDropPick();if(fn)fn();};box.appendChild(b);});
+ pick.classList.add('show');
+ let x=e.clientX+8,y=e.clientY+8; if(x+pick.offsetWidth>innerWidth-8)x=e.clientX-pick.offsetWidth-8; if(y+pick.offsetHeight>innerHeight-8)y=innerHeight-pick.offsetHeight-8;
+ pick.style.left=Math.max(8,x)+'px'; pick.style.top=Math.max(8,y)+'px';
+}
+function hiatusBatch(fn,msg){undoBusy=true;try{fn();}finally{undoBusy=false;}save();saveOverrides();render();if(msg)toast(msg);}
+function releaseMenu(item,e){
+ const {w,s}=item;
+ showPick(e,`<b>${esc(w.name)} ${s.ep}화 연재</b> · ${fmtD(s.release)}`,[
+  [`이번 주 휴재 넣기 (${s.ep}화부터 1주씩 밀기)`,()=>hiatusBatch(()=>applyReleaseShift(w.id,s.ep,7,true),`${w.name} ${fmtMD(key(s.release))} 휴재 · ${s.ep}화부터 1주씩 밀었어요`),'p'],
+  [`2주 휴재 넣기`,()=>hiatusBatch(()=>applyReleaseShift(w.id,s.ep,14,true),`${w.name} 2주 휴재 · ${s.ep}화부터 2주씩 밀었어요`)]]);
+}
+function hiatusMenu(item,e){
+ const {w,next,date}=item;
+ showPick(e,`<b>${esc(w.name)} 휴재</b> · ${fmtD(dateOnly(date))}<br><span style="font-size:12px;color:#5f6368">끌어서 다른 날짜로 옮길 수도 있어요</span>`,[
+  [`이 휴재 없애기 (${next}화부터 1주씩 당기기)`,()=>hiatusBatch(()=>applyReleaseShift(w.id,next,-7,true),`${w.name} 휴재를 없애고 ${next}화부터 1주씩 당겼어요`),'p'],
+  [`휴재 1주 더 늘리기`,()=>hiatusBatch(()=>applyReleaseShift(w.id,next,7,true),`${w.name} 휴재를 1주 늘렸어요 · ${next}화부터 1주씩 밀었어요`)]]);
+}
+// 휴재 칸을 다른 날짜로 끌면: 여기 휴재는 없애고(뒤 회차 당기기) → 옮긴 날짜에 휴재 넣기(그 날부터 뒤 회차 밀기)
+function showHiatusMove(item,toKey,e){
+ const {w,next,date}=item; if(toKey===date) return;
+ showPick(e,`<b>${esc(w.name)} 휴재 옮기기</b><br>${fmtD(dateOnly(date))} → ${fmtD(dateOnly(toKey))}<br><span style="font-size:12px;color:#5f6368">사이 회차는 당겨지고, 옮긴 날짜부터 뒤 일정이 1주씩 밀려요</span>`,[
+  ['휴재 옮기기',()=>hiatusBatch(()=>{
+    applyReleaseShift(w.id,next,-7,true);
+    let target=null; for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)break;if(key(s.release)>=toKey){target=s.ep;break;}}
+    if(target!=null) applyReleaseShift(w.id,target,7,true);
+   },`${w.name} 휴재를 ${fmtMD(toKey)}로 옮겼어요`),'p']]);
 }
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#dropPick'))hideDropPick();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDropPick();});
@@ -1637,7 +1671,7 @@ function render(){
     e.preventDefault();cell.classList.remove('dragover');
     if(!dragItem)return;
     const item=dragItem; dragItem=null;
-    if(item.type==='임의') moveEventByDrag(item,cellKey,e); else if(item.type==='연재') showReleasePick(item,cellKey,e); else showDropPick(item,cellKey,e);
+    if(item.type==='임의') moveEventByDrag(item,cellKey,e); else if(item.type==='연재') showReleasePick(item,cellKey,e); else if(item.type==='휴재') showHiatusMove(item,cellKey,e); else showDropPick(item,cellKey,e);
   };
   let n=document.createElement('div');n.className='num';
   if(key(d)===key(new Date()))n.className+=' today';
@@ -1683,7 +1717,8 @@ function render(){
         cyc=` <span class="cyc${left===0?' last':''}" title="${left?`정기휴재까지 ${left}회 남음`:'이번 회 다음은 정기휴재'}">${pos}/${item.w.cycle}</span>`;
       }
       ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">${item.s.ep}화 · 연재</span>${cyc}`;
-      ev.draggable=true; ev.style.cursor='grab'; ev.title='끌어다 놓으면 이 회차부터 이후 연재를 같은 만큼 미뤄요 (휴재 넣기)';
+      ev.draggable=true; ev.style.cursor='grab'; ev.title='끌어다 놓으면 이 회차부터 이후 연재를 같은 만큼 미뤄요 · 클릭하면 휴재 넣기';
+      ev.onclick=(e)=>{e.stopPropagation();releaseMenu(item,e);};
       ev.ondragstart=(e)=>{dragItem=item; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
       ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
       cell.appendChild(ev);
@@ -1700,7 +1735,11 @@ function render(){
       cell.appendChild(ev);
     } else if(showRelease && item.type==='휴재'){
       let ev=document.createElement('div');ev.className='event';ev.style.background='#f8f9fa';ev.style.color='#5f6368';
-      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">휴재${item.manual?' · 직접 밀기':''}</span>`;
+      ev.innerHTML=`<b>${esc(item.w.name)}</b><br><span class="small">휴재</span>`;
+      ev.draggable=true; ev.style.cursor='grab'; ev.title='끌어다 놓으면 휴재를 그 날짜로 옮겨요 (뒤 일정도 함께) · 클릭하면 없애기/늘리기';
+      ev.ondragstart=(e)=>{dragItem={...item,date:cellKey}; ev.classList.add('dragging'); e.dataTransfer.effectAllowed='move';};
+      ev.ondragend=()=>{ev.classList.remove('dragging'); dragItem=null;};
+      ev.onclick=(e)=>{e.stopPropagation();hiatusMenu({...item,date:cellKey},e);};
       cell.appendChild(ev);
     }
   });
