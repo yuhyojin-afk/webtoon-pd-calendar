@@ -223,7 +223,7 @@ table.st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;bo
 <div class="mRow"><div class="field" style="flex:1"><label>작품명</label><input id="name" placeholder="예: 작품 A"></div><div class="field" style="flex:none"><label>색상</label><input id="color" type="color" value="#d2e3fc"></div></div>
 <div class="field"><label>정식 제목 <span style="color:#999">(슬랙 알림에 쓰여요 · 비우면 작품명 그대로)</span></label><input id="fullTitle" placeholder="예: 숨어드는 별"></div>
 <div class="mSec"><div class="mSecT">📅 연재</div>
- <div class="mRow"><div class="field" style="flex:1.5"><label>연재 시작일</label><input id="start" type="date" onchange="updatePreview()" oninput="updatePreview()"></div><div class="field" style="flex:1"><label>시작 회차</label><input id="episode" type="number" min="1" value="1" oninput="updatePreview()"></div><div class="field" style="flex:1"><label>완결 회차 <span style="color:#999">(선택)</span></label><input id="finalEpisode" type="number" min="1" placeholder="비우면 계속" oninput="updatePreview()"></div></div>
+ <div class="mRow"><div class="field" style="flex:1.5"><label>연재 시작일 <span style="color:#999">(미정이면 비워두기)</span></label><input id="start" type="date" onchange="updatePreview()" oninput="updatePreview()"></div><div class="field" style="flex:1"><label>시작 회차</label><input id="episode" type="number" min="1" value="1" oninput="updatePreview()"></div><div class="field" style="flex:1"><label>완결 회차 <span style="color:#999">(선택)</span></label><input id="finalEpisode" type="number" min="1" placeholder="비우면 계속" oninput="updatePreview()"></div></div>
  <div class="mRow"><div class="field" style="flex:1"><label>연재 요일</label><select id="weekday" onchange="updatePreview()"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div><div class="field" style="flex:1"><label>마감</label><select id="deadline" onchange="updatePreview()"><option value="same">연재일에 마감</option><option value="prev1">연재 1일 전 마감</option><option value="prev2">연재 2일 전 마감</option><option value="prev3">연재 3일 전 마감</option></select></div></div>
  <div class="field"><label>정기 휴재</label><div style="display:flex;gap:6px;align-items:center;font-size:13px"><input id="cycle" type="number" min="1" value="4" style="width:64px" oninput="updatePreview()"> <span>주 연재하고</span> <input id="breakWeeks" type="number" min="0" value="1" style="width:64px" oninput="updatePreview()"> <span>주 쉬기 <span style="color:#999">(0 = 정기 휴재 없음)</span></span></div></div>
 </div>
@@ -454,7 +454,7 @@ function fmtD(d){return `${key(d)}(${DOW_KR[d.getDay()]})`;}
 function updatePreview(){
  const box=document.getElementById('schedulePreview'); if(!box)return;
  const st=document.getElementById('start').value;
- if(!st){box.textContent='시작일을 선택하면 첫 연재일/마감일이 여기에 표시됩니다.';return;}
+ if(!st){box.innerHTML='<b>연재일 미정</b> · 준비작·미계약작처럼 연재 시작일을 비워 두면 PD 마감·연재일은 캘린더에 안 나오고, <b>작가 최종고 마감</b>과 <b>일정</b>만 써요. 연재가 정해지면 시작일만 넣으면 돼요.';return;}
  const wd=+document.getElementById('weekday').value;
  const off={same:0,prev1:-1,prev2:-2,prev3:-3}[document.getElementById('deadline').value]??0;
  const rel=calcFirstRelease(st,wd);
@@ -608,7 +608,7 @@ function updateAuthorPreview(){
 }
 function saveWork(){
  const data=getFormData();
- if(!data.name||!data.start){alert('작품명과 시작일을 입력해주세요.');return;}
+ if(!data.name){alert('작품명을 입력해주세요.');return;}
  if((data.author.enabled&&!data.author.start)||(data.author2&&data.author2.enabled&&!data.author2.start)){alert('작가 마감 시작일을 입력해주세요.');return;}
  const editId=document.getElementById('editId').value;
  if(editId){
@@ -798,6 +798,8 @@ function firstReleaseDate(w){
  return calcFirstRelease(w.start, (w.weekday==null||w.weekday==='')?null:+w.weekday);
 }
 function episodeSchedule(w, episodeIndex){
+ // 연재일 미정(시작일 비움): 연재·PD 마감을 아주 먼 미래로 보내서 어디에도 안 나오게
+ if(!w.start){const far=new Date(9999,0,1);return {ep:w.episode+episodeIndex,release:far,deadline:new Date(far),pos:0,none:true};}
  const ep=w.episode+episodeIndex;
  // 긴 휴재 후 재개 지점이 있으면 그 날짜·회차부터 주기를 새로 셈
  const rs=resumeFor(w,ep);
@@ -1086,7 +1088,7 @@ function renderWorks(){
  <div class="work">
   <span class="dot" style="background:${w.color}"></span>
   <label onclick="openModal(works.find(x=>x.id===${w.id}))" title="클릭하여 작품 설정 수정">
-   ${esc(w.name)}<br><span style="color:#777;font-size:12px">${w.cycle}주+${w.breakWeeks??1}주 휴재</span>
+   ${esc(w.name)}<br><span style="color:#777;font-size:12px">${w.start?`${w.cycle}주+${w.breakWeeks??1}주 휴재`:'연재일 미정'}</span>
   </label>
   <div class="work-actions">
    ${((w.shifts&&w.shifts.length)||(w.releaseShifts&&w.releaseShifts.length)||(w.author?.shifts?.length)||(w.author2?.shifts?.length))?`<button class="mini" onclick="resetShifts(${w.id})" title="밀린 일정 초기화">↺</button>`:''}
@@ -1229,6 +1231,7 @@ function saveTitles(){localStorage.setItem('workCalendarTitlesV1',JSON.stringify
 // 캘린더 작품과 연결 (직접 고른 게 없으면 제목으로 자동 연결)
 function tlCalWork(t){if(t.calWorkId==='none')return null;if(t.calWorkId){const w=works.find(x=>String(x.id)===String(t.calWorkId));if(w)return w;}return typeof tdFindWork==='function'?tdFindWork(t.title):null;}
 function tlNextRelease(w){
+ if(!w.start) return null;
  const today=key(new Date());
  for(let i=0;i<5000;i++){const s=episodeSchedule(w,i);if(w.finalEpisode&&s.ep>w.finalEpisode)return null;if(key(s.release)>=today)return s;}
  return null;
@@ -1813,7 +1816,7 @@ function exportDefaultEnd(w){
  // 완결 회차 연재일 / 작가 마지막 회차 중 늦은 달. 작가 마감이 끝없이 이어지면 3개월 더 보여줌
  let end=new Date(); end.setMonth(end.getMonth()+6);
  const c=[];
- if(w.finalEpisode) c.push(episodeSchedule(w,w.finalEpisode-w.episode).release);
+ if(w.finalEpisode&&w.start) c.push(episodeSchedule(w,w.finalEpisode-w.episode).release);
  const a=w.author;
  if(a&&a.enabled&&a.start&&a.endEpisode&&a.endEpisode>=a.episode) c.push(authorSchedule(w,a.endEpisode-a.episode).deadline);
  if(c.length){end=new Date(Math.max(...c));if(a&&a.enabled&&a.start&&!a.endEpisode){end.setMonth(end.getMonth()+3);}}
